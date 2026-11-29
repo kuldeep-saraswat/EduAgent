@@ -15,6 +15,9 @@ venv/
 htmlcov/
 *.egg-info/
 
+# Runtime data: local Qdrant storage, embedding model cache
+backend/data/
+
 # Node (future frontend)
 node_modules/
 dist/

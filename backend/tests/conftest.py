@@ -7,18 +7,13 @@ from app.core.config import Settings, get_settings
 from app.main import create_app
 from app.services.llm import LLMProvider, ProviderFactory
 
-_ENV_VARS = (
-    "OPENAI_API_KEY",
-    "OPENAI_MODEL",
-    "OLLAMA_BASE_URL",
-    "OLLAMA_MODEL",
-    "DEFAULT_LLM_PROVIDER",
-    "APP_ENV",
-    "LOG_LEVEL",
-    "LLM_TIMEOUT_SECONDS",
-    "CHAT_TEST_ENDPOINT_ENABLED",
-    "API_ACCESS_KEY",
-)
+# A non-placeholder key that satisfies the staging/production strength rules
+# (>= 32 chars). Test-only value, not a real credential.
+STRONG_KEY = "Qz7-Lm2Vx9_Rt4Kp8Nw3Hy6Bd1Fj5Gs0A"
+
+# Every environment variable Settings reads, derived from the model so new
+# settings are isolated automatically.
+_ENV_VARS = tuple(name.upper() for name in Settings.model_fields)
 
 
 @pytest.fixture(autouse=True)

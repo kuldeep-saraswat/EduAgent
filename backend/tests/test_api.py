@@ -18,7 +18,7 @@ from app.services.llm import (
     UnsupportedProviderError,
 )
 from app.services.llm.ollama_provider import OllamaProvider
-from tests.conftest import factory_returning, make_settings
+from tests.conftest import STRONG_KEY, factory_returning, make_settings
 
 
 class FakeProvider(LLMProvider):
@@ -206,10 +206,10 @@ def test_chat_test_maps_provider_errors(client_factory, error, status_code: int)
 @pytest.mark.parametrize("app_env", ["staging", "production"])
 def test_error_details_are_generic_outside_development(client_factory, app_env: str) -> None:
     error = ProviderUnavailableError("Ollama at http://internal:11434 down", provider="ollama")
-    settings = make_settings(app_env=app_env, chat_test_endpoint_enabled=True, api_access_key="k")
+    settings = make_settings(app_env=app_env, chat_test_endpoint_enabled=True, api_access_key=STRONG_KEY)
 
     response = client_factory(settings, factory_returning(FakeProvider(error))).post(
-        "/api/v1/chat/test", json={"message": "hi"}, headers={"X-API-Key": "k"}
+        "/api/v1/chat/test", json={"message": "hi"}, headers={"X-API-Key": STRONG_KEY}
     )
 
     assert response.status_code == 503
@@ -258,14 +258,14 @@ def test_development_allows_unauthenticated_access(client_factory) -> None:
 
 @pytest.mark.parametrize(
     ("headers", "status_code"),
-    [({}, 401), ({"X-API-Key": ""}, 401), ({"X-API-Key": "wrong"}, 401), ({"X-API-Key": "prod-key"}, 200)],
+    [({}, 401), ({"X-API-Key": ""}, 401), ({"X-API-Key": "wrong"}, 401), ({"X-API-Key": STRONG_KEY}, 200)],
 )
 def test_production_enabled_endpoint_requires_api_key(
     client_factory, headers: dict, status_code: int
 ) -> None:
     fake = FakeProvider(OK)
     settings = make_settings(
-        app_env="production", chat_test_endpoint_enabled=True, api_access_key="prod-key"
+        app_env="production", chat_test_endpoint_enabled=True, api_access_key=STRONG_KEY
     )
     client = client_factory(settings, factory_returning(fake))
 
@@ -273,7 +273,7 @@ def test_production_enabled_endpoint_requires_api_key(
 
     assert response.status_code == status_code
     assert fake.calls == (1 if status_code == 200 else 0)
-    assert "prod-key" not in response.text
+    assert STRONG_KEY not in response.text
 
 
 def test_production_startup_refuses_enabled_endpoint_without_key(

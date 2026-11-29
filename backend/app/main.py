@@ -1,19 +1,22 @@
 """FastAPI application entrypoint."""
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.api.routes import chat, health, models
 from app.core.config import Settings, get_settings
+from app.core.errors import ProviderError
 from app.core.logging import configure_logging
 from app.schemas.system import ErrorResponse
 from app.services.llm import (
-    LLMError,
     ProviderConfigurationError,
     ProviderFactory,
     ProviderRegistry,
@@ -26,9 +29,11 @@ from app.services.llm import (
 
 logger = logging.getLogger(__name__)
 
-# Maps domain errors to HTTP status codes in one place, keeping routes thin.
+# Maps provider errors (LLM now; embedding/vector store in later stages) to HTTP
+# status codes in one place, keeping routes thin. Lookup is by isinstance in
+# insertion order, so list subclasses before their bases.
 # (UnsupportedProviderError is normally caught earlier as a 422 by request validation.)
-_STATUS_BY_ERROR: dict[type[LLMError], int] = {
+_STATUS_BY_ERROR: dict[type[ProviderError], int] = {
     UnsupportedProviderError: status.HTTP_400_BAD_REQUEST,
     ProviderConfigurationError: status.HTTP_503_SERVICE_UNAVAILABLE,
     ProviderUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -37,7 +42,7 @@ _STATUS_BY_ERROR: dict[type[LLMError], int] = {
 }
 
 # Client-facing messages used when detailed errors must not be exposed.
-_GENERIC_DETAIL: dict[type[LLMError], str] = {
+_GENERIC_DETAIL: dict[type[ProviderError], str] = {
     UnsupportedProviderError: "Unsupported LLM provider.",
     ProviderConfigurationError: "The LLM provider is not configured correctly.",
     ProviderUnavailableError: "The LLM provider is currently unavailable.",
@@ -46,8 +51,25 @@ _GENERIC_DETAIL: dict[type[LLMError], str] = {
 }
 
 
-def _lookup[T](table: dict[type[LLMError], T], exc: LLMError, default: T) -> T:
+def _lookup[T](table: dict[type[ProviderError], T], exc: ProviderError, default: T) -> T:
     return next((value for cls, value in table.items() if isinstance(exc, cls)), default)
+
+
+# Only these keys of each validation error are returned. FastAPI's
+# RequestValidationError.errors() takes no arguments and already contains the
+# raw ``input`` (and ``ctx``, which can embed values), so pydantic's
+# ``errors(include_input=False)`` cannot be used here; an allowlist is the
+# equivalent and also keeps future keys out by default.
+_SAFE_VALIDATION_KEYS = ("loc", "msg", "type")
+
+
+def safe_validation_errors(errors: Sequence[Any]) -> list[dict[str, Any]]:
+    """Strip submitted values from validation errors, keeping location, message, type."""
+    return [
+        {key: error[key] for key in _SAFE_VALIDATION_KEYS if key in error}
+        for error in errors
+        if isinstance(error, Mapping)
+    ]
 
 
 def create_app(
@@ -82,8 +104,19 @@ def create_app(
 
     app = FastAPI(title="EduAgent API", version=__version__, lifespan=lifespan)
 
-    @app.exception_handler(LLMError)
-    async def handle_llm_error(request: Request, exc: LLMError) -> JSONResponse:
+    @app.exception_handler(RequestValidationError)
+    async def handle_request_validation_error(
+        _: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        # Same status and {"detail": [...]} shape as FastAPI's default handler,
+        # but submitted values are never reflected back. Nothing is logged here.
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            content={"detail": jsonable_encoder(safe_validation_errors(exc.errors()))},
+        )
+
+    @app.exception_handler(ProviderError)
+    async def handle_provider_error(request: Request, exc: ProviderError) -> JSONResponse:
         status_code = _lookup(_STATUS_BY_ERROR, exc, status.HTTP_500_INTERNAL_SERVER_ERROR)
         logger.warning(
             "llm_error",
@@ -100,7 +133,7 @@ def create_app(
         detail = (
             exc.message
             if app_settings.expose_error_details
-            else _lookup(_GENERIC_DETAIL, exc, "LLM provider error.")
+            else _lookup(_GENERIC_DETAIL, exc, "Upstream provider error.")
         )
         body = ErrorResponse(error=type(exc).__name__, detail=detail, provider=exc.provider)
         return JSONResponse(status_code=status_code, content=body.model_dump())

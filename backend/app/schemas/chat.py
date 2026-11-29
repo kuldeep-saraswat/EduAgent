@@ -8,7 +8,8 @@ MAX_MESSAGE_LENGTH = 4000
 
 
 class ChatRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # hide_input_in_errors: keep user messages out of ValidationError text/tracebacks.
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     message: str = Field(
         min_length=1,
@@ -31,6 +32,8 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     response: str
     provider: str
     model: str

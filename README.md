@@ -63,7 +63,15 @@ directory you start the app from. Real environment variables take precedence.
 | `APP_ENV` | `development` | development / test / staging / production |
 | `LOG_LEVEL` | `INFO` | |
 | `CHAT_TEST_ENDPOINT_ENABLED` | *(empty)* | Empty = enabled in `development`/`test` only; `true`/`false` overrides |
-| `API_ACCESS_KEY` | *(empty)* | Required `X-API-Key` value. Optional locally, **mandatory** when enabled in `staging`/`production` |
+| `DOCUMENTS_API_ENABLED`, `RAG_API_ENABLED` | *(empty)* | Same rules, for the Phase 2 endpoints (in progress) |
+| `API_ACCESS_KEY` | *(empty)* | Required `X-API-Key` value. Optional locally, **mandatory** when any guarded endpoint is enabled in `staging`/`production` |
+
+Phase 2 (RAG knowledge base, in progress) adds settings for embeddings
+(`EMBEDDING_*`), Qdrant (`QDRANT_*`), upload limits (`MAX_UPLOAD_MB`,
+`MAX_PDF_PAGES`, `MAX_EXTRACTED_CHARS`, `PDF_PROCESSING_TIMEOUT_SECONDS`),
+chunking (`CHUNK_SIZE`, `CHUNK_OVERLAP`) and retrieval (`RETRIEVAL_*`). See
+`backend/.env.example` for defaults and notes. Runtime data (the local Qdrant
+store and the model cache) goes in `backend/data/`, which is gitignored.
 
 In `staging` and `production`, error responses use generic messages. Full
 details, including the upstream status and request ID, go to the server logs
@@ -129,12 +137,20 @@ Status codes:
 
 ## Security notes
 
-`POST /api/v1/chat/test` makes real LLM calls, which can cost money.
+`POST /api/v1/chat/test` makes real LLM calls, which can cost money. The
+Phase 2 document and RAG endpoints follow the same rules, each with its own
+enable flag.
 
 | `APP_ENV` | Default | Authentication |
 |---|---|---|
 | `development`, `test` | enabled | none, or `X-API-Key` if `API_ACCESS_KEY` is set |
 | `staging`, `production` | **disabled** (plain `404 Not Found`) | `X-API-Key` **mandatory**. The app won't start if the endpoint is enabled without `API_ACCESS_KEY` |
+
+In `staging`/`production`, `API_ACCESS_KEY` must be at least 32 characters,
+must not contain common placeholders (`change-me`, `your-api-key`, `test`,
+`password`, `secret`, …), and must not be repetitive. Otherwise the app
+refuses to start, and the error never includes the key. Generate one with
+`python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 
 **Rate limiting is not implemented.** There is no per-client, per-key or
 distributed (multi-instance) rate limiting and no spending cap. Anyone with a

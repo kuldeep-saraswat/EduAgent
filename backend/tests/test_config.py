@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.config import ENV_FILE, Settings, get_settings
-from tests.conftest import make_settings
+from tests.conftest import STRONG_KEY, make_settings
 
 
 def test_defaults_are_sensible() -> None:
@@ -102,8 +102,8 @@ def test_secrets_are_masked() -> None:
         ("staging", None, None, False),
         ("production", None, None, False),
         ("production", False, "k", False),
-        ("production", True, "k", True),
-        ("staging", True, "k", True),
+        ("production", True, STRONG_KEY, True),
+        ("staging", True, STRONG_KEY, True),
     ],
 )
 def test_chat_test_enabled(app_env: str, override: bool | None, key: str | None, enabled: bool) -> None:

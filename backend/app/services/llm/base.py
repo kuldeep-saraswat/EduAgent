@@ -3,7 +3,9 @@
 from abc import ABC, abstractmethod
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.core.errors import ProviderError
 
 # --------------------------------------------------------------------------- #
 # Shared types
@@ -12,6 +14,9 @@ from pydantic import BaseModel, Field
 
 class ChatMessage(BaseModel):
     """A single message in a conversation sent to an LLM."""
+
+    # Prompts must not appear in ValidationError text or tracebacks.
+    model_config = ConfigDict(hide_input_in_errors=True)
 
     role: Literal["system", "user", "assistant"]
     content: str = Field(min_length=1)
@@ -24,6 +29,9 @@ class LLMResponse(BaseModel):
     schema was supplied to ``generate``.
     """
 
+    # Model output must not appear in ValidationError text or tracebacks.
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     content: str
     parsed: BaseModel | None = None
     provider: str
@@ -35,25 +43,8 @@ class LLMResponse(BaseModel):
 # --------------------------------------------------------------------------- #
 
 
-class LLMError(Exception):
-    """Base class for all LLM-layer errors.
-
-    ``message`` is written for API clients and never contains secrets.
-    ``debug_detail`` carries the underlying cause (status codes, request IDs,
-    upstream error text) for server-side logs only; it is never returned to clients.
-    """
-
-    def __init__(
-        self,
-        message: str,
-        *,
-        provider: str | None = None,
-        debug_detail: str | None = None,
-    ) -> None:
-        super().__init__(message)
-        self.message = message
-        self.provider = provider
-        self.debug_detail = debug_detail
+class LLMError(ProviderError):
+    """Base class for all LLM-layer errors (see ``ProviderError`` for fields)."""
 
 
 class UnsupportedProviderError(LLMError):

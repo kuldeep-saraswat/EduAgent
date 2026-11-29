@@ -44,9 +44,16 @@ patching is needed.
   every time, with a clear error.
 - **Uniform `LLMResponse`.** Every provider returns the same type:
   `content`, an optional `parsed` schema instance, `provider` and `model`.
-- **Typed exception hierarchy.** Providers translate every failure into an
-  `LLMError` subclass, including pydantic `ValidationError` raised by the
-  OpenAI SDK's `responses.parse`. A single handler maps errors to HTTP codes:
+- **Typed exception hierarchy.** `app/core/errors.py` defines `ProviderError`,
+  which carries `message`, `provider` and `debug_detail`. `LLMError` derives
+  from it, and the Phase 2 embedding and vector-store errors will too.
+  - **One handler:** the exception handler is registered for `ProviderError`.
+    Unmapped subclasses return a safe 500 with the generic message in
+    production.
+  - **LLM providers** translate every failure into an `LLMError` subclass,
+    including the pydantic `ValidationError` raised by the OpenAI SDK's
+    `responses.parse`.
+  - **Status codes:**
 
   | Error | HTTP |
   |---|---|
@@ -76,6 +83,11 @@ patching is needed.
   tests inject `httpx.MockTransport`.
 - **Access control for paid calls.** An unauthenticated LLM-calling endpoint
   is never allowed outside `development`/`test`.
+  - **One guard factory:** `require_feature_access(feature)` in
+    `app/api/deps.py` guards each feature (`chat_test`, `documents`, `rag`)
+    with identical rules. Each feature has its own enable flag
+    (`CHAT_TEST_ENDPOINT_ENABLED`, `DOCUMENTS_API_ENABLED`,
+    `RAG_API_ENABLED`). One `API_ACCESS_KEY` covers all of them.
   - **Default:** `POST /api/v1/chat/test` is enabled in `development`/`test`
     and disabled in `staging`/`production`.
   - **When disabled:** it returns the same `404 {"detail":"Not Found"}` as an
