@@ -4,7 +4,7 @@ These describe problems with client input (or local processing capacity), not
 external providers, so they are separate from ``ProviderError``. Messages are
 safe to return to clients: they never include document content or filenames.
 ``debug_detail`` is for server-side logs only. ``code`` is a stable,
-machine-readable reason. HTTP status mapping is added with the upload API.
+machine-readable reason. HTTP status mapping lives in app/main.py.
 """
 
 
@@ -59,3 +59,17 @@ class ExtractionBusyError(DocumentError):
     """All extraction slots are in use (server capacity, not a client error)."""
 
     code = "extraction_busy"
+
+
+class DuplicateDocumentError(DocumentError):
+    """The same bytes (same SHA-256) are already indexed or being indexed."""
+
+    code = "duplicate_document"
+
+    def __init__(self, document_id: str) -> None:
+        super().__init__("This document has already been uploaded.")
+        self.document_id = document_id
+
+
+class DocumentNotFoundError(DocumentError):
+    code = "document_not_found"

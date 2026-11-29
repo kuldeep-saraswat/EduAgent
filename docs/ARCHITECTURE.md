@@ -245,3 +245,75 @@ There is no abstract interface, because there is only one backend.
 - **Tests** use a real `AsyncQdrantClient` in both `:memory:` and on-disk
   modes. `make_settings()` defaults tests to `:memory:`, and the test client
   injects the fake embedder.
+
+## Phase 2, Stage 5: Ingestion and document API
+
+`IngestionService` (`app/services/documents/ingestion.py`) runs: validate →
+duplicate check → extract (worker thread, bounded) → clean → chunk → embed
+everything → upsert in batches of 256.
+
+**Endpoints.** All are guarded by `require_feature_access("documents")`, so
+they need `X-API-Key` in staging and production and return a plain 404 when
+disabled.
+
+| Endpoint | Result |
+|---|---|
+| `POST /api/v1/documents` (multipart `file`, optional `subject`, `title`) | 201 with the document record |
+| `GET /api/v1/documents` | newest first, up to 1000 documents |
+| `DELETE /api/v1/documents/{document_id}` | 204, or 404 |
+
+**Errors** are `DocumentError` responses `{error: code, detail, document_id?}`.
+Their messages are generic, so they are safe in every environment:
+
+| Code | HTTP |
+|---|---|
+| `file_too_large` | 413 |
+| `unsupported_file_type` | 415 |
+| `duplicate_document` | 409, with the existing `document_id` |
+| `document_not_found` | 404 |
+| `extraction_busy` | 503 with `Retry-After: 5` |
+| everything else (empty, malformed, encrypted, too many pages, no text, limits, timeout) | 422 |
+
+Embedding and vector-store failures use the provider mapping (502/503/504).
+
+**Upload size.** Starlette parses and spools the whole multipart body before
+a route runs, so `UploadSizeLimitMiddleware` limits the upload route at the
+ASGI level:
+- A declared `Content-Length` over `MAX_UPLOAD_MB` + 64 KiB is rejected at
+  once.
+- Streamed bytes are counted, and the request is aborted with 413 once they
+  pass the limit, with or without `Content-Length`.
+- The route then reads the file with `read_limited`.
+- The middleware is inactive when the documents API is disabled, so a
+  disabled route still looks like an unknown one.
+
+During the request Starlette may spool a part of the upload over 1 MB to an
+OS temporary file, which it deletes afterwards. EduAgent itself never writes
+the PDF to disk.
+
+**Consistency:**
+- **Duplicates:** an already indexed `document_id` gets 409 before any
+  extraction or embedding. A second upload of the same bytes *while the first
+  is still running* also gets 409, through an in-process in-flight set.
+- **Across processes** (server mode, several workers), two simultaneous
+  identical uploads can both pay for embeddings. Their point IDs are
+  deterministic, so the index still ends up with one copy; only the cost is
+  doubled.
+- **Embed before write:** everything is embedded before anything is written,
+  so an embedding failure leaves nothing behind.
+- **Partial writes:** a failure during upsert deletes the document's points
+  (compensation) and returns the original error. A retry is not treated as a
+  duplicate.
+
+**Point payload:**
+- **Document fields:** `document_id`, `filename`, `title`, `subject`,
+  `page_count`, `chunk_count`, `embedding_model`, `ingested_at`,
+  `failed_pages`.
+- **Chunk fields:** `page_number`, `chunk_index`, `char_start`, `char_end`,
+  `text`.
+
+Logs hold IDs, counts and timings, never document text.
+
+**Note:** the access guard runs after FastAPI has parsed the body, so an
+unauthenticated upload is still received (bounded by the size limit) before
+it gets 401.

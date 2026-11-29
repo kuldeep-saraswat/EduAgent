@@ -11,7 +11,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api.routes import chat, health, models
+from app.api.routes import chat, documents, health, models
+from app.api.upload_limit import UploadSizeLimitMiddleware
 from app.core.config import Settings, get_settings
 from app.core.errors import ProviderError
 from app.core.logging import configure_logging
@@ -23,7 +24,12 @@ from app.services.embeddings import (
     EmbeddingUnavailableError,
     create_embedding_provider,
 )
+from app.schemas.documents import DocumentErrorResponse
 from app.schemas.system import ErrorResponse
+from app.services.documents.chunker import TextChunker
+from app.services.documents.errors import DocumentError, DuplicateDocumentError
+from app.services.documents.ingestion import IngestionService
+from app.services.documents.pdf_extractor import PdfExtractor
 from app.services.llm import (
     ProviderConfigurationError,
     ProviderFactory,
@@ -79,6 +85,18 @@ _GENERIC_DETAIL: dict[type[ProviderError], str] = {
     VectorStoreUnavailableError: "The vector store is currently unavailable.",
     VectorStoreResponseError: "The vector store returned an invalid response.",
 }
+
+
+# Document (client input) errors: messages are generic by design and safe in
+# every environment. Unknown codes fall back to 422.
+_DOCUMENT_STATUS: dict[str, int] = {
+    "file_too_large": status.HTTP_413_CONTENT_TOO_LARGE,
+    "unsupported_file_type": status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    "duplicate_document": status.HTTP_409_CONFLICT,
+    "document_not_found": status.HTTP_404_NOT_FOUND,
+    "extraction_busy": status.HTTP_503_SERVICE_UNAVAILABLE,
+}
+DOCUMENTS_PATH = "/api/v1/documents"
 
 
 def _lookup[T](table: dict[type[ProviderError], T], exc: ProviderError, default: T) -> T:
@@ -149,6 +167,12 @@ def create_app(
             await _close_all(app)
             raise
         app.state.vector_store = store
+        app.state.ingestion = IngestionService(
+            extractor=PdfExtractor.from_settings(resolved),
+            chunker=TextChunker.from_settings(resolved),
+            embedder=embedder,
+            store=store,
+        )
         try:
             await store.ensure_collection()
         except VectorStoreConfigurationError:
@@ -177,6 +201,37 @@ def create_app(
             logger.info("app_stopped")
 
     app = FastAPI(title="EduAgent API", version=__version__, lifespan=lifespan)
+
+    def _upload_limit_mb() -> int | None:
+        # Inactive until settings exist, and when the documents API is disabled
+        # (the route must then look exactly like an unknown one: 404).
+        current: Settings | None = getattr(app.state, "settings", None)
+        if current is None or not current.feature_enabled("documents"):
+            return None
+        return current.max_upload_mb
+
+    app.add_middleware(UploadSizeLimitMiddleware, path=DOCUMENTS_PATH, limit_mb=_upload_limit_mb)
+
+    @app.exception_handler(DocumentError)
+    async def handle_document_error(_: Request, exc: DocumentError) -> JSONResponse:
+        status_code = _DOCUMENT_STATUS.get(exc.code, status.HTTP_422_UNPROCESSABLE_CONTENT)
+        logger.info(
+            "document_rejected",
+            extra={
+                "code": exc.code,
+                "status_code": status_code,
+                "debug_detail": exc.debug_detail,
+            },
+        )
+        body = DocumentErrorResponse(
+            error=exc.code,
+            detail=exc.message,
+            document_id=exc.document_id if isinstance(exc, DuplicateDocumentError) else None,
+        )
+        headers = {"Retry-After": "5"} if exc.code == "extraction_busy" else None
+        return JSONResponse(
+            status_code=status_code, content=body.model_dump(exclude_none=True), headers=headers
+        )
 
     @app.exception_handler(RequestValidationError)
     async def handle_request_validation_error(
@@ -215,6 +270,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(models.router, prefix="/api/v1")
     app.include_router(chat.router, prefix="/api/v1")
+    app.include_router(documents.router, prefix="/api/v1")
     return app
 
 
