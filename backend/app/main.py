@@ -30,6 +30,7 @@ from app.services.documents.chunker import TextChunker
 from app.services.documents.errors import DocumentError, DuplicateDocumentError
 from app.services.documents.ingestion import IngestionService
 from app.services.documents.pdf_extractor import PdfExtractor
+from app.services.rag.answer import AnswerService
 from app.services.rag.retrieval import Retriever
 from app.services.llm import (
     ProviderConfigurationError,
@@ -175,6 +176,9 @@ def create_app(
             store=store,
         )
         app.state.retriever = Retriever.from_settings(resolved, embedder=embedder, store=store)
+        app.state.answer_service = AnswerService(
+            retriever=app.state.retriever, registry=app.state.providers
+        )
         try:
             await store.ensure_collection()
         except VectorStoreConfigurationError:

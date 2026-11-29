@@ -5,8 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.api.deps import SettingsDep, require_feature_access
 from app.core.config import Settings
-from app.schemas.rag import SearchRequest, SearchResponse, SearchResult, SourceInfo
+from app.schemas.rag import (
+    AskRequest,
+    AskResponse,
+    Citation,
+    SearchRequest,
+    SearchResponse,
+    SearchResult,
+    SourceInfo,
+)
 from app.schemas.system import ErrorResponse
+from app.services.rag.answer import SNIPPET_CHARS, AnswerService
 from app.services.rag.retrieval import RetrievedChunk, Retriever
 
 router = APIRouter(
@@ -25,6 +34,13 @@ def get_retriever(request: Request) -> Retriever:
 
 
 RetrieverDep = Annotated[Retriever, Depends(get_retriever)]
+
+
+def get_answer_service(request: Request) -> AnswerService:
+    return request.app.state.answer_service
+
+
+AnswerDep = Annotated[AnswerService, Depends(get_answer_service)]
 
 
 def resolve_top_k(settings: Settings, requested: int | None) -> int:
@@ -71,4 +87,32 @@ async def search(
         ],
         min_score=retriever.min_score,
         retrieval_ms=round((time.perf_counter() - started) * 1000, 2),
+    )
+
+
+@router.post("/ask", response_model=AskResponse, responses=_ERRORS)
+async def ask(body: AskRequest, settings: SettingsDep, service: AnswerDep) -> AskResponse:
+    """Answer from indexed documents with validated citations.
+
+    If no chunk passes RETRIEVAL_MIN_SCORE, the LLM is not called.
+    """
+    result = await service.ask(
+        body.question,
+        top_k=resolve_top_k(settings, body.top_k),
+        subject=body.subject,
+        document_ids=body.document_ids,
+        provider=body.provider,
+    )
+    return AskResponse(
+        answer=result.answer,
+        answerable=result.answerable,
+        grounded=result.grounded,
+        citations=[
+            Citation(n=c.n, source=source_info(c.chunk), snippet=c.chunk.text[:SNIPPET_CHARS])
+            for c in result.citations
+        ],
+        provider=result.provider,
+        model=result.model,
+        retrieval_ms=result.retrieval_ms,
+        generation_ms=result.generation_ms,
     )
