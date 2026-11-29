@@ -183,3 +183,29 @@ independently.
     indices into the *cleaned* text of that page:
     `page.text[char_start:char_end] == chunk.text`.
   - `chunk_index` is 0-based and document-wide, in page order.
+
+## Phase 2, Stage 3: Embeddings
+
+`app/services/embeddings/` mirrors the LLM layer:
+
+- **`EmbeddingProvider`** has `model_name`, `dimension`,
+  `embed_documents(texts)` (stored passages) and `embed_query(text)`
+  (search queries). Every backend's output goes through `check_vectors`,
+  which rejects a wrong count, wrong size or non-finite values.
+- **`FastEmbedProvider`** (default, `BAAI/bge-small-en-v1.5`, 384 dimensions)
+  is imported lazily and loads the model on first use, in a worker thread.
+  The first load downloads about 70 MB into `EMBEDDING_CACHE_DIR`
+  (`backend/data/models`, gitignored). A load failure becomes
+  `EmbeddingUnavailableError`.
+- **`OpenAIEmbeddingProvider`** is paid: document text leaves the machine.
+  It sends batches of up to `EMBEDDING_BATCH_SIZE` texts, keeps output order
+  by index, and translates SDK errors like the LLM provider does, without
+  copying SDK messages.
+- **Errors:** `EmbeddingError(ProviderError)` and its subclasses go through
+  the same handler: configuration and unavailable → 503, timeout → 504,
+  bad response → 502.
+- **No fallback** between embedding providers.
+- **Tests:** the OpenAI client is mocked, fastembed's model is replaced by a
+  fake, and `tests/fakes.FakeEmbeddingProvider` gives deterministic
+  bag-of-words vectors. The real-model test runs only with
+  `EDUAGENT_RUN_INTEGRATION=1`.

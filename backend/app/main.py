@@ -15,6 +15,12 @@ from app.api.routes import chat, health, models
 from app.core.config import Settings, get_settings
 from app.core.errors import ProviderError
 from app.core.logging import configure_logging
+from app.services.embeddings import (
+    EmbeddingConfigurationError,
+    EmbeddingResponseError,
+    EmbeddingTimeoutError,
+    EmbeddingUnavailableError,
+)
 from app.schemas.system import ErrorResponse
 from app.services.llm import (
     ProviderConfigurationError,
@@ -39,6 +45,10 @@ _STATUS_BY_ERROR: dict[type[ProviderError], int] = {
     ProviderUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
     ProviderTimeoutError: status.HTTP_504_GATEWAY_TIMEOUT,
     ProviderResponseError: status.HTTP_502_BAD_GATEWAY,
+    EmbeddingConfigurationError: status.HTTP_503_SERVICE_UNAVAILABLE,
+    EmbeddingUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
+    EmbeddingTimeoutError: status.HTTP_504_GATEWAY_TIMEOUT,
+    EmbeddingResponseError: status.HTTP_502_BAD_GATEWAY,
 }
 
 # Client-facing messages used when detailed errors must not be exposed.
@@ -48,6 +58,10 @@ _GENERIC_DETAIL: dict[type[ProviderError], str] = {
     ProviderUnavailableError: "The LLM provider is currently unavailable.",
     ProviderTimeoutError: "The LLM provider timed out.",
     ProviderResponseError: "The LLM provider returned an invalid response.",
+    EmbeddingConfigurationError: "The embedding provider is not configured correctly.",
+    EmbeddingUnavailableError: "The embedding provider is currently unavailable.",
+    EmbeddingTimeoutError: "The embedding provider timed out.",
+    EmbeddingResponseError: "The embedding provider returned an invalid response.",
 }
 
 
