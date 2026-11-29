@@ -147,3 +147,39 @@ upload API comes in Stage 5.
 
 A hard CPU-time limit would require a separate process that can be killed.
 That is deliberately not used.
+
+## Phase 2, Stage 2: Text cleaning and chunking
+
+Flow: `ExtractedPdf.pages` (Stage 1) → `clean_pages()` → `list[PageText]`
+(same page numbers, cleaned text) → `TextChunker.chunk_pages()` →
+`list[Chunk]`. Both steps are pure functions of their input and are tested
+independently.
+
+- **`text_cleaner.py`** is conservative:
+  - NFKC normalisation, except superscripts and subscripts, which NFKC would
+    flatten (`x²` → `x2`, `H₂O` → `H2O`).
+  - Control and format characters are removed; ZWJ/ZWNJ are kept for Indic
+    scripts.
+  - A line-end hyphen is rejoined only between two lowercase letters.
+  - Whitespace is collapsed; single line breaks are kept, so equations and
+    lists keep their lines.
+  - Page-number lines: decorated forms (`Page 3`, `3 of 10`, `- 3 -`) are
+    removed anywhere; a bare number only as a page's first or last line.
+  - Running headers/footers: a first/last line (digits ignored, 4–120
+    characters) is removed when it repeats on at least 60% of at least 3
+    non-empty pages. It can be disabled.
+  - Symbols, Greek letters, operators and non-Latin scripts are never removed.
+- **`chunker.py`**:
+  - Each page is chunked on its own; a chunk never spans pages.
+  - Chunk end preference: paragraph break, sentence end (including the
+    Devanagari danda), line break, whitespace, then a hard cut at
+    `CHUNK_SIZE` only for text with no whitespace.
+  - Chunks are at least `max(CHUNK_SIZE // 2, CHUNK_OVERLAP + 1)` long unless
+    they are the last on the page.
+  - The next chunk starts up to `CHUNK_OVERLAP` characters before the previous
+    end, snapped forward to a word start. Each chunk ends strictly after the
+    previous one, so the loop terminates and chunks never repeat.
+  - **Offsets:** `char_start`/`char_end` are a half-open range of code-point
+    indices into the *cleaned* text of that page:
+    `page.text[char_start:char_end] == chunk.text`.
+  - `chunk_index` is 0-based and document-wide, in page order.
