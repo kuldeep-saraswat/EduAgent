@@ -1,8 +1,9 @@
 """Semantic retrieval: embed the query, search Qdrant, return sourced chunks.
 
-``RETRIEVAL_MIN_SCORE`` (cosine similarity) drops weak matches. Its 0.3
-default is a starting point only and must be tuned with the evaluation set
-(``backend/eval``); good values depend on the embedding model.
+``RETRIEVAL_MIN_SCORE`` (cosine similarity) drops weak matches. Unless set
+explicitly, a per-model value measured with ``backend/eval`` is used (0.3 for
+models not yet measured). It only filters clearly unrelated queries; the
+LLM's instruction to refuse uncovered questions handles the rest.
 Queries are never logged, only their length.
 """
 
@@ -43,7 +44,7 @@ class Retriever:
     def from_settings(
         cls, settings: Settings, *, embedder: EmbeddingProvider, store: QdrantStore
     ) -> "Retriever":
-        return cls(embedder=embedder, store=store, min_score=settings.retrieval_min_score)
+        return cls(embedder=embedder, store=store, min_score=settings.resolved_retrieval_min_score)
 
     async def search(
         self,

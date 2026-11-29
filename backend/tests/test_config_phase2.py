@@ -22,7 +22,10 @@ def test_phase2_defaults() -> None:
     assert s.max_upload_bytes == 20 * 1024 * 1024
     assert (s.max_pdf_pages, s.max_extracted_chars) == (300, 2_000_000)
     assert (s.chunk_size, s.chunk_overlap) == (1000, 150)
-    assert (s.retrieval_top_k, s.retrieval_max_top_k, s.retrieval_min_score) == (5, 20, 0.3)
+    assert (s.retrieval_top_k, s.retrieval_max_top_k) == (5, 20)
+    # Unset: the tuned value for the default model (Stage 8 evaluation).
+    assert s.retrieval_min_score is None
+    assert s.resolved_retrieval_min_score == 0.55
 
 
 def test_openai_embedding_model_default_and_override() -> None:
@@ -126,3 +129,18 @@ def test_env_example_loads_with_phase2_settings() -> None:
     assert s.documents_api_enabled is None
     assert s.rag_api_enabled is None
     assert s.qdrant_mode == "local"
+
+
+def test_min_score_falls_back_to_untuned_for_unmeasured_models() -> None:
+    s = make_settings(embedding_provider="openai", openai_api_key="sk-x")
+    assert s.resolved_retrieval_min_score == 0.3
+
+
+@pytest.mark.parametrize("value", [0.0, -1.0, 0.9])
+def test_explicit_min_score_overrides_tuned_default(value: float) -> None:
+    assert make_settings(retrieval_min_score=value).resolved_retrieval_min_score == value
+
+
+def test_blank_min_score_means_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RETRIEVAL_MIN_SCORE", "")
+    assert Settings(_env_file=None).resolved_retrieval_min_score == 0.55  # type: ignore[call-arg]

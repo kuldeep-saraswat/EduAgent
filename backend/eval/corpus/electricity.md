@@ -1,0 +1,9 @@
+# Current Electricity: Study Notes
+
+Electric current and Ohm's law. Electric current is the rate of flow of charge, I = Q/t, and its SI unit is the ampere (A). Ohm's law states that the current through a conductor is proportional to the potential difference across it at constant temperature, so V = IR, where R is the resistance measured in ohms (Ω). Resistance depends on the material and dimensions: R = ρL/A, where ρ is the resistivity, L the length and A the cross-sectional area. Resistivity of metals increases with temperature.
+=== page ===
+Combinations of resistors. For resistors connected in series, the same current flows through each and the equivalent resistance is the sum R = R₁ + R₂ + R₃. For resistors connected in parallel, the potential difference across each is the same and the equivalent resistance satisfies 1/R = 1/R₁ + 1/R₂ + 1/R₃. The equivalent resistance of a parallel combination is always less than the smallest individual resistance.
+=== page ===
+Kirchhoff's rules. The junction rule states that the sum of currents entering a junction equals the sum of currents leaving it, which follows from conservation of charge. The loop rule states that the algebraic sum of potential changes around any closed loop is zero, which follows from conservation of energy. A Wheatstone bridge is balanced when P/Q = R/S, and then no current flows through the galvanometer.
+=== page ===
+Electrical power and heating. The power dissipated in a resistor is P = VI = I²R = V²/R. Joule's law of heating states that the heat produced in a resistor is H = I²Rt. The commercial unit of electrical energy is the kilowatt-hour (kWh), and 1 kWh = 3.6 × 10⁶ J. A cell of emf E and internal resistance r connected to an external resistance R drives a current I = E/(R + r), so the terminal voltage is V = E − Ir.

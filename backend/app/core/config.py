@@ -16,6 +16,12 @@ DEFAULT_EMBEDDING_MODELS: dict[str, str] = {
     "openai": "text-embedding-3-small",
 }
 
+# Default RETRIEVAL_MIN_SCORE per embedding model, from backend/eval runs
+# (see docs/EVALUATION.md). Models without a measured value use the untuned
+# fallback. Cosine-score ranges differ a lot between models.
+TUNED_MIN_SCORES: dict[str, float] = {"BAAI/bge-small-en-v1.5": 0.55}
+UNTUNED_MIN_SCORE = 0.3
+
 # Features that trigger (potentially paid) LLM or embedding work and are guarded.
 Feature = Literal["chat_test", "documents", "rag"]
 
@@ -100,8 +106,8 @@ class Settings(BaseSettings):
     # --- Retrieval (Phase 2) -----------------------------------------------
     retrieval_top_k: int = Field(default=5, ge=1, le=100)
     retrieval_max_top_k: int = Field(default=20, ge=1, le=100)
-    # Initial default only; to be tuned with the evaluation dataset.
-    retrieval_min_score: float = Field(default=0.3, ge=-1.0, le=1.0)
+    # None = model-specific tuned default (TUNED_MIN_SCORES), else 0.3.
+    retrieval_min_score: float | None = Field(default=None, ge=-1.0, le=1.0)
 
     # --- Validators --------------------------------------------------------
 
@@ -124,6 +130,7 @@ class Settings(BaseSettings):
         "chat_test_endpoint_enabled",
         "documents_api_enabled",
         "rag_api_enabled",
+        "retrieval_min_score",
         mode="before",
     )
     @classmethod
@@ -228,6 +235,12 @@ class Settings(BaseSettings):
     @property
     def resolved_embedding_cache_dir(self) -> Path:
         return _resolve_backend_path(self.embedding_cache_dir)
+
+    @property
+    def resolved_retrieval_min_score(self) -> float:
+        if self.retrieval_min_score is not None:
+            return self.retrieval_min_score
+        return TUNED_MIN_SCORES.get(self.resolved_embedding_model, UNTUNED_MIN_SCORE)
 
     @property
     def qdrant_mode(self) -> Literal["server", "memory", "local"]:

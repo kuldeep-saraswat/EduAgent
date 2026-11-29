@@ -1,4 +1,4 @@
-# EduAgent Architecture (Phase 1)
+# EduAgent Architecture (Phases 1–2)
 
 ## Layers
 
@@ -381,3 +381,22 @@ source, snippet}], provider, model, retrieval_ms, generation_ms}`.
 
 Logs record question length, source and citation counts, provider, model and
 timings, never the question or the answer.
+
+## Phase 2, Stage 8: Evaluation
+
+`backend/eval/` holds the evaluation set:
+- a corpus of 3 original study-note documents
+- 26 questions, 5 of them unanswerable
+- `eval_retrieval.py`: hit@k, MRR and a min-score sweep, run with the real
+  pipeline and the configured embedder
+- `eval_answers.py`: needs a live LLM; it refuses to run without `--live`
+
+Recorded results and their limits are in [EVALUATION.md](EVALUATION.md).
+
+**Change from the evaluation:**
+- `RETRIEVAL_MIN_SCORE` is now optional. When unset, the per-model value in
+  `TUNED_MIN_SCORES` is used: 0.55 for `BAAI/bge-small-en-v1.5`. Models not
+  yet measured fall back to 0.3.
+- The fixed 0.3 rejected nothing with bge-small, whose cosine scores are
+  high.
+- `.env.example` leaves the value empty so the tuned default applies.

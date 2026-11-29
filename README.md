@@ -6,22 +6,37 @@ orchestration (LangGraph), RAG over study material (Qdrant), learning memory,
 quiz generation and evaluation, automated evaluation, safety guardrails and a
 React frontend.
 
-**Current status: Phase 1.** This phase delivers the backend foundation: the
-FastAPI app, configuration, structured logging and a provider-agnostic LLM
-layer supporting OpenAI and Ollama.
+**Current status: Phase 2.**
+- **Phase 1** delivered the backend foundation: the FastAPI app,
+  configuration, structured logging and a provider-agnostic LLM layer
+  supporting OpenAI and Ollama.
+- **Phase 2** adds a RAG knowledge base:
+  - PDF upload with validation and bounded, page-aware text extraction
+  - cleaning and chunking
+  - local (fastembed) or OpenAI embeddings
+  - Qdrant vector storage
+  - semantic search
+  - grounded answers with validated citations
+  - a small evaluation set
 
 ## Architecture
 
 ```
 backend/app/
-├── api/routes/      health.py, models.py, chat.py   (thin HTTP layer)
+├── api/routes/      health.py, models.py, chat.py, documents.py, rag.py   (thin HTTP layer)
 ├── api/deps.py      dependencies (settings, provider registry, access guard)
-├── core/            config.py (pydantic-settings), logging.py (JSON logs)
-├── schemas/         chat.py, system.py (Pydantic request/response models)
+├── api/upload_limit.py   streaming request-size limit for uploads
+├── core/            config.py (pydantic-settings), errors.py, logging.py (JSON logs)
+├── schemas/         chat.py, system.py, documents.py, rag.py
 ├── services/
 │   ├── chat_service.py   use-case logic (provider selection, latency)
-│   └── llm/              base.py, factory.py (+ ProviderRegistry), openai_provider.py, ollama_provider.py
+│   ├── llm/              base.py, factory.py (+ ProviderRegistry), openai_provider.py, ollama_provider.py
+│   ├── documents/        validation, pdf_extractor, text_cleaner, chunker, ingestion
+│   ├── embeddings/       base.py, fastembed_provider.py, openai_provider.py, factory.py
+│   ├── vectorstore/      qdrant_store.py
+│   └── rag/              retrieval.py, prompts.py, answer.py
 └── main.py          create_app(), lifespan, error-to-HTTP mapping
+backend/eval/        evaluation corpus (own study notes), questions, scripts, reports
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design decisions.
@@ -94,8 +109,73 @@ cd backend
 pytest
 ```
 
-Tests mock all LLM traffic. They do not need an API key or a running Ollama
-server.
+Tests mock all LLM traffic and use a deterministic fake embedder and an
+in-memory Qdrant. They need no API key, no running Ollama server and no model
+download. One real-model test is opt-in:
+
+```bash
+EDUAGENT_RUN_INTEGRATION=1 pytest tests/test_embeddings.py -k integration   # downloads ~70 MB once
+```
+
+## Knowledge base (Phase 2)
+
+- **Local mode:** by default, documents are embedded locally with fastembed
+  (`BAAI/bge-small-en-v1.5`). They are stored in an embedded Qdrant folder,
+  `backend/data/qdrant`, which needs no Docker. The first upload or search
+  downloads the embedding model (about 70 MB) into `backend/data/models`.
+- **Single process:** local Qdrant mode supports one process only. For
+  several workers, run a Qdrant server and set `QDRANT_URL`.
+- **No OCR:** only text-based PDFs are supported. Scanned or image-only PDFs
+  are rejected.
+- **Raw PDFs are not stored.**
+
+```bash
+# Upload (201). The same file again gives 409 with the existing document_id.
+curl -X POST http://localhost:8000/api/v1/documents \
+  -F "file=@notes.pdf;type=application/pdf" -F "subject=physics"
+# {"document_id":"<sha256>","filename":"notes.pdf","title":"...","subject":"physics",
+#  "page_count":12,"chunk_count":31,"embedding_model":"BAAI/bge-small-en-v1.5",...}
+
+curl http://localhost:8000/api/v1/documents
+curl -X DELETE http://localhost:8000/api/v1/documents/<document_id>        # 204
+
+# Semantic search (no LLM call)
+curl -X POST http://localhost:8000/api/v1/rag/search -H "Content-Type: application/json" \
+  -d '{"query": "What is Ohm'"'"'s law?", "top_k": 3}'
+
+# Grounded answer with citations (calls the LLM unless nothing relevant is found)
+curl -X POST http://localhost:8000/api/v1/rag/ask -H "Content-Type: application/json" \
+  -d '{"question": "State Ohm'"'"'s law.", "provider": "ollama"}'
+# {"answer":"... V = IR [1].","answerable":true,"grounded":true,
+#  "citations":[{"n":1,"source":{"filename":"notes.pdf","page_number":4,...},"snippet":"..."}],...}
+
+curl http://localhost:8000/health/ready   # 200 when Qdrant answers, otherwise 503
+```
+
+`grounded: true` means the answer cites retrieved sources and every citation
+maps to one. It does **not** guarantee that every statement is supported.
+
+**Document errors** have the shape `{"error": "<code>", "detail": "...",
+"document_id"?}`:
+
+| Situation | HTTP |
+|---|---|
+| Upload too large | 413 |
+| Not a PDF | 415 |
+| Duplicate | 409 |
+| Unknown document | 404 |
+| Extraction slots busy | 503 + `Retry-After` |
+| Empty, malformed, encrypted, too many pages, no extractable text, processing limit | 422 |
+
+## Evaluation
+
+```bash
+cd backend
+python -m eval.eval_retrieval                    # free with local embeddings
+python -m eval.eval_answers --live --provider ollama   # real LLM calls (paid with OpenAI)
+```
+
+Results and their limits are in [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## API examples
 
@@ -125,7 +205,7 @@ Error responses share one shape:
  "provider": "ollama"}
 ```
 
-Status codes:
+Status codes for provider errors (LLM, embedding and vector store):
 - `422`: invalid request, including an unknown `provider`
 - `401`: missing or invalid `X-API-Key`, when `API_ACCESS_KEY` is set
 - `404`: chat test endpoint disabled
