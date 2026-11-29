@@ -17,9 +17,11 @@ from app.core.errors import ProviderError
 from app.core.logging import configure_logging
 from app.services.embeddings import (
     EmbeddingConfigurationError,
+    EmbeddingFactory,
     EmbeddingResponseError,
     EmbeddingTimeoutError,
     EmbeddingUnavailableError,
+    create_embedding_provider,
 )
 from app.schemas.system import ErrorResponse
 from app.services.llm import (
@@ -31,6 +33,14 @@ from app.services.llm import (
     ProviderUnavailableError,
     UnsupportedProviderError,
     create_provider,
+)
+from app.services.vectorstore import (
+    QdrantClientFactory,
+    QdrantStore,
+    VectorStoreConfigurationError,
+    VectorStoreResponseError,
+    VectorStoreUnavailableError,
+    create_qdrant_client,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,6 +59,9 @@ _STATUS_BY_ERROR: dict[type[ProviderError], int] = {
     EmbeddingUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
     EmbeddingTimeoutError: status.HTTP_504_GATEWAY_TIMEOUT,
     EmbeddingResponseError: status.HTTP_502_BAD_GATEWAY,
+    VectorStoreConfigurationError: status.HTTP_503_SERVICE_UNAVAILABLE,
+    VectorStoreUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
+    VectorStoreResponseError: status.HTTP_502_BAD_GATEWAY,
 }
 
 # Client-facing messages used when detailed errors must not be exposed.
@@ -62,6 +75,9 @@ _GENERIC_DETAIL: dict[type[ProviderError], str] = {
     EmbeddingUnavailableError: "The embedding provider is currently unavailable.",
     EmbeddingTimeoutError: "The embedding provider timed out.",
     EmbeddingResponseError: "The embedding provider returned an invalid response.",
+    VectorStoreConfigurationError: "The vector store is not configured correctly.",
+    VectorStoreUnavailableError: "The vector store is currently unavailable.",
+    VectorStoreResponseError: "The vector store returned an invalid response.",
 }
 
 
@@ -86,13 +102,29 @@ def safe_validation_errors(errors: Sequence[Any]) -> list[dict[str, Any]]:
     ]
 
 
+async def _close_all(app: FastAPI) -> None:
+    for name in ("providers", "embedder", "vector_store"):
+        resource = getattr(app.state, name, None)
+        if resource is None:
+            continue
+        setattr(app.state, name, None)
+        try:
+            await resource.aclose()
+        except Exception as exc:  # noqa: BLE001 - shutdown must continue
+            logger.warning(
+                "resource_close_failed", extra={"resource": name, "error_type": type(exc).__name__}
+            )
+
+
 def create_app(
     settings: Settings | None = None,
     provider_factory: ProviderFactory = create_provider,
+    embedding_factory: EmbeddingFactory = create_embedding_provider,
+    qdrant_client_factory: QdrantClientFactory = create_qdrant_client,
 ) -> FastAPI:
     """Build the application.
 
-    ``settings`` and ``provider_factory`` are injectable for tests; by default
+    ``settings`` and the factories are injectable for tests; by default
     settings come from the environment and are validated at startup.
     """
 
@@ -102,18 +134,46 @@ def create_app(
         configure_logging(resolved.log_level)
         app.state.settings = resolved
         app.state.providers = ProviderRegistry(resolved, provider_factory)
+        # Embedding provider construction is cheap (fastembed loads its model
+        # lazily); configuration errors fail startup.
+        embedder = embedding_factory(resolved)
+        app.state.embedder = embedder
+        try:
+            store = QdrantStore.from_settings(
+                qdrant_client_factory(resolved),
+                resolved,
+                model=embedder.model_name,
+                dimension=embedder.dimension,
+            )
+        except BaseException:
+            await _close_all(app)
+            raise
+        app.state.vector_store = store
+        try:
+            await store.ensure_collection()
+        except VectorStoreConfigurationError:
+            await _close_all(app)
+            raise
+        except VectorStoreUnavailableError:
+            # Server mode with Qdrant down: start anyway; /health/ready reports
+            # it and the collection is created on first use.
+            logger.warning("vector_store_unavailable_at_startup")
         logger.info(
             "app_started",
             extra={
                 "app_env": resolved.app_env,
                 "default_provider": resolved.default_llm_provider,
                 "chat_test_enabled": resolved.chat_test_enabled,
+                "embedding_provider": embedder.name,
+                "embedding_model": embedder.model_name,
+                "qdrant_mode": resolved.qdrant_mode,
+                "collection": store.collection,
             },
         )
         try:
             yield
         finally:
-            await app.state.providers.aclose()
+            await _close_all(app)
             logger.info("app_stopped")
 
     app = FastAPI(title="EduAgent API", version=__version__, lifespan=lifespan)

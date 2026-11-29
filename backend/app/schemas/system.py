@@ -10,6 +10,11 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class ReadinessResponse(BaseModel):
+    status: Literal["ready", "not_ready"]
+    checks: dict[str, Literal["ok", "unavailable"]]
+
+
 ProviderStatus = Literal["configured", "missing_api_key", "not_checked"]
 
 

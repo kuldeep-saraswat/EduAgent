@@ -10,7 +10,8 @@ from tests.conftest import make_settings
 
 
 def test_phase2_defaults() -> None:
-    s = make_settings()
+    # Raw Settings: make_settings() switches tests to in-memory Qdrant.
+    s = Settings(_env_file=None)  # type: ignore[call-arg]
 
     assert s.embedding_provider == "fastembed"
     assert s.resolved_embedding_model == "BAAI/bge-small-en-v1.5"
@@ -47,7 +48,7 @@ def test_openai_embeddings_require_key() -> None:
     ],
 )
 def test_qdrant_mode(overrides: dict, mode: str) -> None:
-    s = make_settings(**overrides)
+    s = Settings(_env_file=None, **overrides)  # type: ignore[call-arg]
 
     assert s.qdrant_mode == mode
     assert (s.resolved_qdrant_path is not None) == (mode == "local")

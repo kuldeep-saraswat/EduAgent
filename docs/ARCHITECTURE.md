@@ -209,3 +209,39 @@ independently.
   fake, and `tests/fakes.FakeEmbeddingProvider` gives deterministic
   bag-of-words vectors. The real-model test runs only with
   `EDUAGENT_RUN_INTEGRATION=1`.
+
+## Phase 2, Stage 4: Qdrant vector store
+
+`app/services/vectorstore/qdrant_store.py` holds one concrete `QdrantStore`.
+There is no abstract interface, because there is only one backend.
+
+- **Modes:** `QDRANT_URL` (server), `QDRANT_PATH` (embedded on-disk,
+  default `backend/data/qdrant`) or `:memory:` (tests).
+  - **Local mode is single-process.** A second process on the same folder
+    fails at startup with `VectorStoreConfigurationError`, so do not use
+    several uvicorn workers in local mode.
+  - qdrant-client leaks the lock-file handle when that second open fails;
+    this is library behaviour.
+- **Collections:** one per embedding model,
+  `{QDRANT_COLLECTION_PREFIX}__{model slug}`, with cosine distance and
+  `size = embedder.dimension`. An existing collection with a different size
+  stops startup with a clear error. It is never deleted or recreated
+  automatically.
+- **Point IDs:** `uuid5(namespace, "{document_id}:{chunk_index}")`, so
+  re-upserting is idempotent.
+- **Payload indexes** (`document_id`, `subject`, `chunk_index`) are created in
+  server mode only; local mode ignores them.
+- **Errors:** `VectorStoreError(ProviderError)`. Configuration and unavailable
+  map to 503, an unexpected Qdrant response to 502. Qdrant response bodies
+  are never copied into messages.
+- **Lifespan:** creates the embedder and the store, then ensures the
+  collection. A size mismatch fails startup; an unreachable server only logs
+  `vector_store_unavailable_at_startup`, and the collection is created on
+  first use. Shutdown closes the LLM providers, the embedder and the Qdrant
+  client.
+- **`GET /health/ready`:** 200 `{"status":"ready"}` when Qdrant answers,
+  otherwise 503. It reveals no configuration and does not load the
+  embedding model. `/health` is unchanged.
+- **Tests** use a real `AsyncQdrantClient` in both `:memory:` and on-disk
+  modes. `make_settings()` defaults tests to `:memory:`, and the test client
+  injects the fake embedder.

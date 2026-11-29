@@ -5,7 +5,9 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings, get_settings
 from app.main import create_app
+from app.services.embeddings import EmbeddingProvider
 from app.services.llm import LLMProvider, ProviderFactory
+from tests.fakes import FakeEmbeddingProvider
 
 # A non-placeholder key that satisfies the staging/production strength rules
 # (>= 32 chars). Test-only value, not a real credential.
@@ -28,6 +30,8 @@ def isolated_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 def make_settings(**overrides: object) -> Settings:
+    # Tests never touch disk-backed Qdrant unless a test asks for it.
+    overrides.setdefault("qdrant_path", ":memory:")
     return Settings(_env_file=None, **overrides)  # type: ignore[call-arg]
 
 
@@ -43,8 +47,12 @@ def client_factory() -> Iterator[Callable[..., TestClient]]:
     def _build(
         settings: Settings | None = None,
         provider_factory: ProviderFactory | None = None,
+        embedder: EmbeddingProvider | None = None,
     ) -> TestClient:
-        kwargs = {"provider_factory": provider_factory} if provider_factory else {}
+        kwargs: dict[str, object] = {"provider_factory": provider_factory} if provider_factory else {}
+        # Deterministic fake embedder by default: no model download in tests.
+        fake = embedder or FakeEmbeddingProvider()
+        kwargs["embedding_factory"] = lambda _settings: fake
         client = TestClient(create_app(settings or make_settings(), **kwargs))
         client.__enter__()  # run lifespan startup
         clients.append(client)
