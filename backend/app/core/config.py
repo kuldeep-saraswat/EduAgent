@@ -90,6 +90,8 @@ class Settings(BaseSettings):
     max_pdf_pages: int = Field(default=300, ge=1, le=5000)
     max_extracted_chars: int = Field(default=2_000_000, ge=1_000, le=50_000_000)
     pdf_processing_timeout_seconds: float = Field(default=60.0, gt=0, le=1800)
+    # Extraction threads allowed at once (including timed-out ones still running).
+    max_concurrent_pdf_extractions: int = Field(default=2, ge=1, le=16)
 
     # --- Chunking (Phase 2) ------------------------------------------------
     chunk_size: int = Field(default=1000, ge=100, le=8000)

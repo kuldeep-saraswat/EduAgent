@@ -108,3 +108,42 @@ patching is needed.
   Ollama reachability is not probed.
 - **Retries.** The OpenAI client is limited to 1 retry so failures don't
   multiply paid calls.
+
+## Phase 2, Stage 1: PDF validation and extraction
+
+`app/services/documents/` is pure service code. There are no routes yet; the
+upload API comes in Stage 5.
+
+- **`validation.py`:**
+  - `read_limited` reads the upload in 64 KiB pieces and stops once
+    `MAX_UPLOAD_MB` is exceeded. It never trusts `Content-Length`.
+  - `validate_pdf` checks the `.pdf` extension, treats the declared MIME type
+    as advisory (only clearly wrong types are rejected), rejects empty files,
+    and requires the `%PDF-` header within the first 1024 bytes.
+  - It sanitises the filename to a base name, used as metadata only.
+  - `document_id` is the SHA-256 of the exact bytes.
+- **`pdf_extractor.py`:**
+  - `PdfExtractor` returns `PageText(page_number, text)` for every page,
+    numbered from 1. Blank pages are kept, so numbering always matches the
+    PDF.
+  - It rejects encrypted PDFs (owner-password-only PDFs are readable),
+    malformed or corrupted files, too many pages, too much text, and PDFs
+    with no extractable text (scanned or image-only, since there is no OCR).
+- **Errors:** they belong to the `DocumentError` family, with a stable
+  `code`. They are separate from `ProviderError`, because a bad upload is
+  not a provider failure. Messages never include document content or the
+  filename.
+- **Nothing is written to disk,** and no document content is logged.
+
+**Resource bounds, and what they do not guarantee:**
+
+| Bound | Mechanism | Limitation |
+|---|---|---|
+| Input size | Read in pieces; stops after `MAX_UPLOAD_MB` plus one 64 KiB piece | The whole valid upload is held in memory, up to `MAX_UPLOAD_MB` |
+| Pages | Counted from the page tree *before* any text is extracted | Building the page tree itself is not interruptible |
+| Text | Running total checked after each page; extraction stops at the page that crosses `MAX_EXTRACTED_CHARS` | One page's text is produced in full before it is counted. Its size is bounded by pypdf's 75 MB per-stream decompression caps (`LimitReachedError`), which are relied on and not modified |
+| Time | `PDF_PROCESSING_TIMEOUT_SECONDS` is a deadline the worker thread checks before reading the page tree and between pages. `extract_async` stops *waiting* one second after the deadline | **A thread cannot be killed.** `asyncio.to_thread` plus `wait_for` only abandon the wait. A page that is slow inside pypdf keeps running until pypdf returns |
+| Concurrency | At most `MAX_CONCURRENT_PDF_EXTRACTIONS` threads. A slot is released only when the thread actually finishes, so abandoned threads still count | Once the limit is reached, new requests fail with `ExtractionBusyError` |
+
+A hard CPU-time limit would require a separate process that can be killed.
+That is deliberately not used.
