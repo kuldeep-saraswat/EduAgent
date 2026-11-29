@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api.routes import chat, documents, health, models
+from app.api.routes import chat, documents, health, models, rag
 from app.api.upload_limit import UploadSizeLimitMiddleware
 from app.core.config import Settings, get_settings
 from app.core.errors import ProviderError
@@ -30,6 +30,7 @@ from app.services.documents.chunker import TextChunker
 from app.services.documents.errors import DocumentError, DuplicateDocumentError
 from app.services.documents.ingestion import IngestionService
 from app.services.documents.pdf_extractor import PdfExtractor
+from app.services.rag.retrieval import Retriever
 from app.services.llm import (
     ProviderConfigurationError,
     ProviderFactory,
@@ -173,6 +174,7 @@ def create_app(
             embedder=embedder,
             store=store,
         )
+        app.state.retriever = Retriever.from_settings(resolved, embedder=embedder, store=store)
         try:
             await store.ensure_collection()
         except VectorStoreConfigurationError:
@@ -271,6 +273,7 @@ def create_app(
     app.include_router(models.router, prefix="/api/v1")
     app.include_router(chat.router, prefix="/api/v1")
     app.include_router(documents.router, prefix="/api/v1")
+    app.include_router(rag.router, prefix="/api/v1")
     return app
 
 

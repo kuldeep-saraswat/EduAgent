@@ -317,3 +317,29 @@ Logs hold IDs, counts and timings, never document text.
 **Note:** the access guard runs after FastAPI has parsed the body, so an
 unauthenticated upload is still received (bounded by the size limit) before
 it gets 401.
+
+## Phase 2, Stage 6: Retrieval
+
+`Retriever` (`app/services/rag/retrieval.py`) embeds the query with
+`embed_query`, then searches Qdrant with an optional `subject` and
+`document_ids` filter and `score_threshold = RETRIEVAL_MIN_SCORE`.
+
+**`POST /api/v1/rag/search`:**
+- **Request:** `{query, top_k?, subject?, document_ids?}`.
+- **Response:** `{results: [{text, score, source: {document_id, filename,
+  title, subject, page_number, chunk_index}}], min_score, retrieval_ms}`.
+- **Cost:** no LLM call.
+- **Access:** guarded by `require_feature_access("rag")`.
+
+**Limits:**
+- `query`: 1–2000 characters, not blank. Validation errors never echo it.
+- `top_k`: defaults to `RETRIEVAL_TOP_K`; above `RETRIEVAL_MAX_TOP_K` →
+  422.
+- `document_ids`: at most 50 SHA-256 hex IDs. Unknown fields are rejected.
+
+`RETRIEVAL_MIN_SCORE` (cosine) defaults to 0.3. That is a starting value
+only; the right value depends on the embedding model and is to be tuned with
+`backend/eval` (Stage 8).
+
+Logs record query length, result count, top score and timing, never the
+query.
