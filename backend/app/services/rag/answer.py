@@ -15,6 +15,15 @@ Citation validation
 * An answer the model marks answerable must contain at least one valid inline
   marker; otherwise it is rejected (502). An uncited answer is never returned
   as grounded.
+* An answer that copies one of the request's source labels
+  ("[1] (Title, page 4):") into its text is rejected (502): it leaks prompt metadata and the marker does not
+  follow a statement.
+* Exactly one retry: when an otherwise valid, answerable, non-empty answer
+  has NO inline markers at all, or copies a source label (with only valid
+  numbers), the model is asked once (same sources, same question) to fix it.
+  The second reply goes through the same validation and fails with the usual
+  502 if it is still invalid. Nothing else is retried (schema errors, invalid
+  source numbers, timeouts, provider errors).
 * ``grounded`` means only that the answer cites retrieved sources and every
   citation maps to one. It does NOT mean every claim is supported; that is
   not verified here.
@@ -27,8 +36,8 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
 
-from app.services.llm import ProviderRegistry, ProviderResponseError
-from app.services.rag.prompts import build_messages
+from app.services.llm import ChatMessage, ProviderRegistry, ProviderResponseError
+from app.services.rag.prompts import build_messages, citation_retry_message, source_label
 from app.services.rag.retrieval import RetrievedChunk, Retriever
 
 logger = logging.getLogger(__name__)
@@ -38,14 +47,34 @@ NOT_COVERED_MESSAGE = (
 )
 SNIPPET_CHARS = 300
 _MARKER = re.compile(r"\[(\s*\d+(?:\s*,\s*\d+)*\s*)\]")
+# A copied source label such as "[1] (Mechanics notes, page 4):" (see prompts.source_label).
+_SPACE = re.compile(r"\s+")
+
+
+def _squash(text: str) -> str:
+    return _SPACE.sub("", text).casefold()
+
+
+def copies_source_label(text: str, chunks: list[RetrievedChunk]) -> bool:
+    """True if the answer reproduces one of THIS request's source labels.
+
+    Compared against the exact labels built for the prompt (see
+    ``prompts.source_label``), ignoring whitespace and case, so any title
+    works (including ones with parentheses) and ordinary text such as
+    "[1] (Halliday, page 12):" that is not one of the labels is not flagged.
+    """
+    squashed = _squash(text)
+    return any(_squash(source_label(n, c)) in squashed for n, c in enumerate(chunks, start=1))
 
 
 class GroundedAnswer(BaseModel):
     """Structured output requested from the LLM."""
 
+    # Field order matters for constrained decoding: the model decides whether
+    # the sources cover the question BEFORE it writes the answer.
+    answerable: bool = Field(description="False if the sources do not contain the answer.")
     answer: str = Field(description="Answer text with inline [n] citations.")
     cited_sources: list[int] = Field(description="Source numbers cited in the answer.")
-    answerable: bool = Field(description="False if the sources do not contain the answer.")
 
 
 @dataclass(frozen=True)
@@ -64,6 +93,7 @@ class AnswerResult:
     model: str | None
     retrieval_ms: float
     generation_ms: float | None
+    citation_retry: bool = False
 
 
 def inline_citations(text: str) -> list[int]:
@@ -116,13 +146,21 @@ class AnswerService:
 
         llm = self._registry.get(provider)
         gen_start = time.perf_counter()
-        response = await llm.generate(build_messages(question, chunks), schema=GroundedAnswer)
+        messages = build_messages(question, chunks)
+        response = await llm.generate(messages, schema=GroundedAnswer)
+        parsed = self._structured(response)
+        reason = self._retry_reason(parsed, chunks)
+        retried = reason is not None
+        if retried:
+            logger.info("rag_citation_retry", extra={"sources": len(chunks), "reason": reason})
+            messages = [
+                *messages,
+                ChatMessage(role="assistant", content=response.content),
+                ChatMessage(role="user", content=citation_retry_message(len(chunks), reason)),
+            ]
+            response = await llm.generate(messages, schema=GroundedAnswer)
+            parsed = self._structured(response)
         generation_ms = round((time.perf_counter() - gen_start) * 1000, 2)
-        parsed = response.parsed
-        if not isinstance(parsed, GroundedAnswer):
-            raise ProviderResponseError(
-                "The LLM did not return a structured answer.", provider=response.provider
-            )
         result = self._validate(parsed, chunks, response.provider)
         logger.info(
             "rag_answer_completed",
@@ -135,6 +173,7 @@ class AnswerService:
                 "model": response.model,
                 "retrieval_ms": retrieval_ms,
                 "generation_ms": generation_ms,
+                "citation_retry": retried,
             },
         )
         answerable, cited = result
@@ -147,7 +186,35 @@ class AnswerService:
             model=response.model,
             retrieval_ms=retrieval_ms,
             generation_ms=generation_ms,
+            citation_retry=retried,
         )
+
+    @staticmethod
+    def _structured(response) -> GroundedAnswer:
+        if not isinstance(response.parsed, GroundedAnswer):
+            raise ProviderResponseError(
+                "The LLM did not return a structured answer.", provider=response.provider
+            )
+        return response.parsed
+
+    @staticmethod
+    def _retry_reason(parsed: GroundedAnswer, chunks: list[RetrievedChunk]) -> str | None:
+        """The retryable cases, for an answerable, non-empty answer only.
+
+        ``missing_inline``: no inline marker at all. ``label_copy``: every
+        inline number is valid, but the answer copies a source label
+        ("[1] (Title, page 4):"). Nothing else is retried.
+        """
+        if not parsed.answerable or not parsed.answer.strip():
+            return None
+        inline = inline_citations(parsed.answer)
+        if not inline:
+            return "missing_inline"
+        if copies_source_label(parsed.answer, chunks) and all(
+            1 <= n <= len(chunks) for n in inline
+        ):
+            return "label_copy"
+        return None
 
     @staticmethod
     def _validate(
@@ -175,5 +242,11 @@ class AnswerService:
                 "The answer did not cite any of the provided sources.",
                 provider=provider,
                 debug_detail=f"listed={len(listed)} inline=0",
+            )
+        if copies_source_label(parsed.answer, chunks):
+            raise ProviderResponseError(
+                "The answer copied source metadata instead of citing it.",
+                provider=provider,
+                debug_detail="label_copy",
             )
         return True, sorted(set(inline) | set(listed))

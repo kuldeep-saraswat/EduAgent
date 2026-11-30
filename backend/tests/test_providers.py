@@ -373,3 +373,29 @@ async def test_ollama_404_without_model_error_points_at_base_url() -> None:
 async def test_ollama_bad_responses(response: httpx.Response) -> None:
     with pytest.raises(ProviderResponseError):
         await _ollama(lambda _: response).generate(MESSAGES)
+
+
+async def test_ollama_sends_generation_options() -> None:
+    seen: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(request.content))
+        return httpx.Response(200, json={"message": {"content": "ok"}, "done_reason": "stop"})
+
+    provider = OllamaProvider(base_url="http://ollama.test:11434", model="m",
+                              transport=httpx.MockTransport(handler),
+                              options={"num_predict": 512, "temperature": 0.0})
+    await provider.generate(MESSAGES)
+    await provider.aclose()
+
+    assert seen["options"] == {"num_predict": 512, "temperature": 0.0}
+
+
+def test_factory_passes_ollama_options_from_settings() -> None:
+    from app.core.config import Settings
+    from app.services.llm.factory import ollama_options
+
+    assert ollama_options(Settings()) == {"num_predict": 512, "temperature": 0.0}
+    assert ollama_options(Settings(ollama_num_predict=64, ollama_temperature=0.2,
+                                   ollama_num_ctx=4096)) == {
+        "num_predict": 64, "temperature": 0.2, "num_ctx": 4096}

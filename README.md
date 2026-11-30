@@ -74,6 +74,9 @@ directory you start the app from. Real environment variables take precedence.
 | `OPENAI_MODEL` | `gpt-4o-mini` | Confirm the model is available to your account |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | |
 | `OLLAMA_MODEL` | `llama3.2` | Must be pulled locally |
+| `OLLAMA_NUM_PREDICT` | `512` | Maximum reply tokens; a longer reply is rejected as truncated |
+| `OLLAMA_TEMPERATURE` | `0` | `0` keeps answers repeatable |
+| `OLLAMA_NUM_CTX` | *(empty)* | Context window; empty = Ollama server default |
 | `LLM_TIMEOUT_SECONDS` | `60` | |
 | `APP_ENV` | `development` | development / test / staging / production |
 | `LOG_LEVEL` | `INFO` | |
@@ -154,6 +157,14 @@ curl http://localhost:8000/health/ready   # 200 when Qdrant answers, otherwise 5
 
 `grounded: true` means the answer cites retrieved sources and every citation
 maps to one. It does **not** guarantee that every statement is supported.
+
+`/rag/ask` returns **502** (`ProviderResponseError`) when the model's answer
+fails citation validation:
+- it cites a source number that was not provided
+- it is marked answerable but has no inline `[n]` citation
+- it copies a source label such as `[1] (Notes, page 4):` into the text
+
+The last two get one automatic retry first.
 
 **Document errors** have the shape `{"error": "<code>", "detail": "...",
 "document_id"?}`:

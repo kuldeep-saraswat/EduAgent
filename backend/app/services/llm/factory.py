@@ -33,10 +33,22 @@ def create_provider(settings: Settings, provider_name: str | None = None) -> LLM
             base_url=str(settings.ollama_base_url),
             model=settings.ollama_model,
             timeout_seconds=settings.llm_timeout_seconds,
+            options=ollama_options(settings),
         )
     raise UnsupportedProviderError(
         f"Unsupported LLM provider '{name}'. Supported: {', '.join(SUPPORTED_PROVIDERS)}."
     )
+
+
+def ollama_options(settings: Settings) -> dict[str, int | float]:
+    """Ollama ``options`` built from settings (num_ctx only when set)."""
+    options: dict[str, int | float] = {
+        "num_predict": settings.ollama_num_predict,
+        "temperature": settings.ollama_temperature,
+    }
+    if settings.ollama_num_ctx is not None:
+        options["num_ctx"] = settings.ollama_num_ctx
+    return options
 
 
 class ProviderRegistry:

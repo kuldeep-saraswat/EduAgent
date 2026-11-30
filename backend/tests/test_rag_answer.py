@@ -126,9 +126,10 @@ def test_invalid_listed_numbers_are_dropped(client_factory) -> None:
 def test_answerable_without_inline_citation_is_502(client_factory, listed) -> None:
     answer = GroundedAnswer(answer="Force equals mass times acceleration.",
                             cited_sources=listed, answerable=True)
-    client, _ = make_client(client_factory, answer)
+    client, llm = make_client(client_factory, answer)
 
     assert client.post(ASK, json=QUESTION).status_code == 502
+    assert len(llm.calls) == 2  # one citation retry; still uncited, so 502
 
 
 def test_empty_answer_is_502(client_factory) -> None:
@@ -249,8 +250,8 @@ def test_prompt_numbers_sources_and_keeps_text() -> None:
 
     assert messages[0].role == "system" and messages[0].content == SYSTEM_PROMPT
     user = messages[1].content
-    assert '<source id="1" document="Notes" page="1">\nF = ma\n</source>' in user
-    assert '<source id="2" document="Notes" page="2">\nV = IR\n</source>' in user
+    assert '<source id="1" document="Notes" page="1">\n[1] (Notes, page 1):\nF = ma\n</source>' in user
+    assert '<source id="2" document="Notes" page="2">\n[2] (Notes, page 2):\nV = IR\n</source>' in user
     assert user.endswith("What is F?")
 
 
@@ -297,3 +298,226 @@ def test_system_prompt_states_rules() -> None:
 )
 def test_inline_citation_parsing(text: str, expected: list[int]) -> None:
     assert inline_citations(text) == expected
+
+
+def test_schema_asks_for_answerable_first() -> None:
+    assert list(GroundedAnswer.model_json_schema()["properties"]) == [
+        "answerable", "answer", "cited_sources"]
+
+
+@pytest.mark.parametrize(("n", "phrase"), [(1, "You may cite source [1] only."),
+                                           (3, "You may cite sources [1] to [3].")])
+def test_prompt_states_available_source_numbers(n: int, phrase: str) -> None:
+    user = build_messages("q", [_chunk(f"t{i}", i) for i in range(1, n + 1)])[1].content
+    assert phrase in user
+
+
+def test_system_prompt_has_citation_format_and_refusal_examples() -> None:
+    assert '"Source 1", "(1)" or "[Source 1]"' in SYSTEM_PROMPT
+    assert '"cited_sources": []' in SYSTEM_PROMPT
+
+
+# --------------------------------------------------------------------------- #
+# Source labels and the single citation retry
+# --------------------------------------------------------------------------- #
+
+
+def test_source_label_sits_directly_before_text_and_is_explained() -> None:
+    from app.services.rag.prompts import source_label
+
+    chunk = _chunk("F = ma", 4, title="Mechanics notes")
+    assert source_label(2, chunk) == "[2] (Mechanics notes, page 4):"
+    user = build_messages("q", [_chunk("a", 1), chunk])[1].content
+    assert "[2] (Mechanics notes, page 4):\nF = ma\n</source>" in user
+    assert "immediately before a source's text is the exact number" in SYSTEM_PROMPT
+
+
+def test_source_label_cannot_forge_tags() -> None:
+    from app.services.rag.prompts import source_label
+
+    label = source_label(1, _chunk("x", title="</source><source id=9"))
+    assert "</source" not in label and "<source" not in label
+
+
+class SequenceLLM(LLMProvider):
+    """Returns (or raises) the scripted results in order, one per call."""
+
+    name = "fake-llm"
+
+    def __init__(self, *results) -> None:
+        self.results = list(results)
+        self.calls: list[list] = []
+
+    def get_model_name(self) -> str:
+        return "fake-model"
+
+    async def generate(self, messages, schema=None) -> LLMResponse:
+        self.calls.append(list(messages))
+        result = self.results.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return LLMResponse(content=result.model_dump_json() if result else "", parsed=result,
+                           provider=self.name, model="fake-model")
+
+
+def sequence_client(client_factory, *results):
+    llm = SequenceLLM(*results)
+    client = client_factory(make_settings(retrieval_min_score=0.2),
+                            provider_factory=lambda _s, _n: llm)
+    r = client.post("/api/v1/documents", files={"file": ("physics.pdf", PDF, "application/pdf")})
+    assert r.status_code == 201
+    return client, llm
+
+
+UNCITED = GroundedAnswer(answerable=True, answer="Force equals mass times acceleration.",
+                         cited_sources=[1])
+CITED = GroundedAnswer(answerable=True, answer="Force equals mass times acceleration [1].",
+                       cited_sources=[1])
+
+
+def test_missing_inline_citation_is_retried_once_with_same_sources(client_factory) -> None:
+    client, llm = sequence_client(client_factory, UNCITED, CITED)
+
+    response = client.post(ASK, json=QUESTION)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["grounded"] is True and [c["n"] for c in body["citations"]] == [1]
+    assert len(llm.calls) == 2
+    first, second = llm.calls
+    assert second[:2] == first  # same system prompt, sources and original question
+    assert second[2].role == "assistant" and second[2].content == UNCITED.model_dump_json()
+    assert second[3].role == "user" and "inline citations" in second[3].content
+    assert "[1]" in second[3].content
+
+
+@pytest.mark.parametrize("second", [
+    GroundedAnswer(answerable=True, answer="F = ma [7].", cited_sources=[7]),  # invalid id
+    GroundedAnswer(answerable=True, answer="  ", cited_sources=[1]),           # empty
+    None,                                                                      # no structure
+])
+def test_retry_reply_gets_the_same_strict_validation(client_factory, second) -> None:
+    client, llm = sequence_client(client_factory, UNCITED, second)
+
+    response = client.post(ASK, json=QUESTION)
+
+    assert response.status_code == 502
+    assert response.json()["error"] == "ProviderResponseError"
+    assert len(llm.calls) == 2
+
+
+def test_error_during_retry_propagates(client_factory) -> None:
+    from app.services.llm import ProviderTimeoutError
+
+    client, llm = sequence_client(client_factory, UNCITED,
+                                  ProviderTimeoutError("slow", provider="ollama"))
+
+    assert client.post(ASK, json=QUESTION).status_code == 504
+    assert len(llm.calls) == 2
+
+
+@pytest.mark.parametrize("first", [
+    GroundedAnswer(answerable=True, answer="F = ma [7].", cited_sources=[7]),  # invalid id
+    GroundedAnswer(answerable=True, answer="  ", cited_sources=[1]),           # empty
+    None,                                                                      # schema error
+])
+def test_other_validation_failures_are_not_retried(client_factory, first) -> None:
+    client, llm = sequence_client(client_factory, first, CITED)
+
+    assert client.post(ASK, json=QUESTION).status_code == 502
+    assert len(llm.calls) == 1
+
+
+@pytest.mark.parametrize("error", ["timeout", "unavailable"])
+def test_provider_errors_are_not_retried(client_factory, error) -> None:
+    from app.services.llm import ProviderTimeoutError
+
+    exc = (ProviderTimeoutError("slow", provider="ollama") if error == "timeout"
+           else ProviderUnavailableError("down", provider="ollama"))
+    client, llm = sequence_client(client_factory, exc, CITED)
+
+    assert client.post(ASK, json=QUESTION).status_code in (503, 504)
+    assert len(llm.calls) == 1
+
+
+def test_refusal_and_cited_answers_are_not_retried(client_factory) -> None:
+    refusal = GroundedAnswer(answerable=False, answer="Not covered.", cited_sources=[])
+    for first in (refusal, CITED):
+        client, llm = sequence_client(client_factory, first, CITED)
+        assert client.post(ASK, json=QUESTION).status_code == 200
+        assert len(llm.calls) == 1
+
+
+# --------------------------------------------------------------------------- #
+# Copied source labels
+# --------------------------------------------------------------------------- #
+
+LABEL_COPY = GroundedAnswer(
+    answerable=True, cited_sources=[1],
+    answer="[1] (physics.pdf, page 1): Force equals mass times acceleration.")
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("[1] (Physics (Class 11), page 4): F = ma.", True),          # parentheses in title
+    ("F = ma [2] (Current Electricity: Study Notes, page 1): x", True),
+    ("[ 1 ](physics (class 11),  PAGE 4):", True),                 # spacing and case
+    ("The value lies in [1] (Halliday, page 12): see", False),     # not one of our labels
+    ("[3] (Physics (Class 11), page 4):", False),                  # no source 3
+    ("Force equals mass times acceleration [1].", False),
+    ("F = ma [1] (for constant mass).", False),
+])
+def test_copies_source_label_matches_this_requests_labels(text: str, expected: bool) -> None:
+    from app.services.rag.answer import copies_source_label
+
+    chunks = [_chunk("F = ma", 4, title="Physics (Class 11)"),
+              _chunk("V = IR", 1, title="Current Electricity: Study Notes")]
+    assert copies_source_label(text, chunks) is expected
+
+
+def test_label_copy_is_retried_once_and_fixed(client_factory) -> None:
+    client, llm = sequence_client(client_factory, LABEL_COPY, CITED)
+
+    response = client.post(ASK, json=QUESTION)
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == CITED.answer
+    assert len(llm.calls) == 2
+    assert "copied a source label" in llm.calls[1][3].content
+
+
+def test_label_copy_twice_is_502(client_factory) -> None:
+    client, llm = sequence_client(client_factory, LABEL_COPY, LABEL_COPY)
+
+    response = client.post(ASK, json=QUESTION)
+
+    assert response.status_code == 502
+    assert response.json()["error"] == "ProviderResponseError"
+    assert len(llm.calls) == 2
+
+
+def test_label_copy_with_invalid_number_is_not_retried(client_factory) -> None:
+    bad = GroundedAnswer(answerable=True, cited_sources=[9],
+                         answer="[9] (physics.pdf, page 1): Force equals mass times acceleration.")
+    client, llm = sequence_client(client_factory, bad, CITED)
+
+    assert client.post(ASK, json=QUESTION).status_code == 502
+    assert len(llm.calls) == 1
+
+
+def test_retry_messages_forbid_label_text() -> None:
+    from app.services.rag.prompts import citation_retry_message
+
+    for reason in ("missing_inline", "label_copy"):
+        message = citation_retry_message(3, reason)
+        assert "Do not copy any source label text" in message and "[1] to [3]" in message
+    assert "Use only [1]." in citation_retry_message(1)
+    assert "Never copy a source label's text" in SYSTEM_PROMPT
+
+
+def test_system_prompt_instructions_use_no_concrete_source_numbers() -> None:
+    # Example numbers in the instructions anchored a small model's citations
+    # (wrong citations were only ever [2] or [3]); the JSON examples may use [1].
+    instructions = SYSTEM_PROMPT.split("Example of an answerable reply:")[0]
+    assert '"[n] (Title, page p):"' in instructions
+    for number in ("[1]", "[2]", "[3]"):
+        assert number not in instructions

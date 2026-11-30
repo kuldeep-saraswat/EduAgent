@@ -62,6 +62,13 @@ class Settings(BaseSettings):
 
     ollama_base_url: HttpUrl = HttpUrl("http://localhost:11434")
     ollama_model: str = Field(default="llama3.2", min_length=1)
+    # Generation options sent with every Ollama request. num_predict caps the
+    # reply length so a runaway generation fails fast (done_reason=length)
+    # instead of running until the timeout. temperature=0 keeps answers
+    # repeatable. num_ctx unset = the Ollama server's default context window.
+    ollama_num_predict: int = Field(default=512, gt=0, le=8192)
+    ollama_temperature: float = Field(default=0.0, ge=0, le=2)
+    ollama_num_ctx: int | None = Field(default=None, ge=512, le=131072)
 
     # --- Access control ----------------------------------------------------
     # Per-feature switches. None = enabled only in development/test. In
@@ -131,6 +138,7 @@ class Settings(BaseSettings):
         "documents_api_enabled",
         "rag_api_enabled",
         "retrieval_min_score",
+        "ollama_num_ctx",
         mode="before",
     )
     @classmethod

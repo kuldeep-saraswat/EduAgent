@@ -1,0 +1,1776 @@
+{
+  "run_at": "2026-11-30T04:02:10+00:00",
+  "provider": "ollama",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "min_score": 0.55,
+  "model": "qwen2.5:3b",
+  "ollama_options": {
+    "num_predict": 512,
+    "temperature": 0.0
+  },
+  "timeout_s": 180.0,
+  "metrics": {
+    "answered_and_grounded": 1.0,
+    "citation_correct": 0.667,
+    "citation_precision": 0.667,
+    "cited_best_supported": 0.667,
+    "mean_reference_overlap": 0.861,
+    "refusal_accuracy": 1.0,
+    "llm_skipped_on_unanswerable": 0.2,
+    "errors": 0
+  },
+  "per_question": [
+    {
+      "id": "m1",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.7531,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.7531
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.7155
+        },
+        {
+          "n": 3,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.6763
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6682
+        },
+        {
+          "n": 5,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.5625
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "mechanics",
+          4
+        ]
+      ],
+      "citation_correct": false,
+      "citation_precise": false,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.333,
+        "3": 0.222,
+        "4": 0.111,
+        "5": 0.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": false,
+      "reference_overlap": 0.889,
+      "model": "qwen2.5:3b",
+      "answer": "For motion with constant acceleration a, starting with initial velocity u, the equations of motion are: v = u + at, s = ut + 1⁄2at², and v² = u² + 2as [2].",
+      "elapsed_s": 80.0,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"For motion with constant acceleration a, starting with initial velocity u, the equations of motion are: v = u + at, s = ut + 1⁄2at², and v² = u² + 2as [2].\", \"cited_sources\": [2] }",
+      "done_reason": "stop",
+      "output_tokens": 71
+    },
+    {
+      "id": "m2",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.811,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.811
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6539
+        },
+        {
+          "n": 3,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.633
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6057
+        },
+        {
+          "n": 5,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.5569
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "mechanics",
+          1
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.25,
+        "3": 0.167,
+        "4": 0.083,
+        "5": 0.083
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "Displacement is the change in position of a body and is a vector quantity, while distance is the total path length and is a scalar [1].",
+      "elapsed_s": 31.8,
+      "raw_output": "{\"answerable\": true, \"answer\": \"Displacement is the change in position of a body and is a vector quantity, while distance is the total path length and is a scalar [1].\", \"cited_sources\": [1]}",
+      "done_reason": "stop",
+      "output_tokens": 50
+    },
+    {
+      "id": "m3",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.7911,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.7911
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.7551
+        },
+        {
+          "n": 3,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.7075
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6743
+        },
+        {
+          "n": 5,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6153
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "mechanics",
+          4
+        ]
+      ],
+      "citation_correct": false,
+      "citation_precise": false,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.357,
+        "3": 0.357,
+        "4": 0.643,
+        "5": 0.143
+      },
+      "best_support_source": 1,
+      "cited_best_supported": false,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "Newton's second law states that the net force on a body equals the rate of change of its momentum; for constant mass this gives F = ma [2].",
+      "elapsed_s": 35.3,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"Newton's second law states that the net force on a body equals the rate of change of its momentum; for constant mass this gives F = ma [2].\", \"cited_sources\": [2] }",
+      "done_reason": "stop",
+      "output_tokens": 54
+    },
+    {
+      "id": "m4",
+      "answerable_expected": true,
+      "sources": 4,
+      "top_score": 0.678,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.678
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6099
+        },
+        {
+          "n": 3,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.5908
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5658
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "mechanics",
+          2
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.316,
+        "3": 0.105,
+        "4": 0.211
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 0.667,
+      "model": "qwen2.5:3b",
+      "answer": "Newton's first law states that a body remains at rest or in uniform motion in a straight line unless acted on by a net external force; this property is called inertia [1].",
+      "elapsed_s": 11.8,
+      "raw_output": "{\"answerable\": true, \"answer\": \"Newton's first law states that a body remains at rest or in uniform motion in a straight line unless acted on by a net external force; this property is called inertia [1].\", \"cited_sources\": [1]}",
+      "done_reason": "stop",
+      "output_tokens": 56
+    },
+    {
+      "id": "m5",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.8092,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.8092
+        },
+        {
+          "n": 2,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6257
+        },
+        {
+          "n": 3,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6182
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.584
+        },
+        {
+          "n": 5,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.5763
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "mechanics",
+          3
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.3,
+        "3": 0.2,
+        "4": 0.5,
+        "5": 0.2
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "The work-energy theorem states that the net work done on a body equals the change in its kinetic energy [1].",
+      "elapsed_s": 29.1,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"The work-energy theorem states that the net work done on a body equals the change in its kinetic energy [1].\", \"cited_sources\": [1] }",
+      "done_reason": "stop",
+      "output_tokens": 45
+    },
+    {
+      "id": "m6",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.6738,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6738
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6504
+        },
+        {
+          "n": 3,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.6044
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.5712
+        },
+        {
+          "n": 5,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.5532
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "electricity",
+          1
+        ]
+      ],
+      "citation_correct": false,
+      "citation_precise": false,
+      "support_scores": {
+        "1": 0.429,
+        "2": 1.0,
+        "3": 0.143,
+        "4": 0.429,
+        "5": 0.0
+      },
+      "best_support_source": 2,
+      "cited_best_supported": false,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "The SI unit of power is the watt (W), equal to one joule per second [3].",
+      "elapsed_s": 29.7,
+      "raw_output": "{\"answerable\": true, \"answer\": \"The SI unit of power is the watt (W), equal to one joule per second [3].\", \"cited_sources\": [3]}",
+      "done_reason": "stop",
+      "output_tokens": 41
+    },
+    {
+      "id": "m7",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.7379,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.7379
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.6584
+        },
+        {
+          "n": 3,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5916
+        },
+        {
+          "n": 4,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.5592
+        },
+        {
+          "n": 5,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.5531
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "mechanics",
+          4
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.143,
+        "3": 0.286,
+        "4": 0.0,
+        "5": 0.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "The escape velocity from the surface of the Earth is about 11.2 km/s and is given by √(2GM/R) [1].",
+      "elapsed_s": 35.5,
+      "raw_output": "{\"answerable\": true, \"answer\": \"The escape velocity from the surface of the Earth is about 11.2 km/s and is given by √(2GM/R) [1].\", \"cited_sources\": [1]}",
+      "done_reason": "stop",
+      "output_tokens": 52
+    },
+    {
+      "id": "m8",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.7842,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.7842
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.7127
+        },
+        {
+          "n": 3,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6613
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.6391
+        },
+        {
+          "n": 5,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6304
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "mechanics",
+          4
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.25,
+        "3": 0.25,
+        "4": 0.125,
+        "5": 0.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 0.625,
+      "model": "qwen2.5:3b",
+      "answer": "A body moving in a circle of radius r with speed v has a centripetal force of mv²/r [1].",
+      "elapsed_s": 31.8,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"A body moving in a circle of radius r with speed v has a centripetal force of mv²/r [1].\", \"cited_sources\": [1] }",
+      "done_reason": "stop",
+      "output_tokens": 47
+    },
+    {
+      "id": "e1",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.7425,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.7425
+        },
+        {
+          "n": 2,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6708
+        },
+        {
+          "n": 3,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6532
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6275
+        },
+        {
+          "n": 5,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.6141
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "electricity",
+          1
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.333,
+        "3": 0.667,
+        "4": 0.333,
+        "5": 0.667
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 0.182,
+      "model": "qwen2.5:3b",
+      "answer": "Ohm's law states that V = IR [1].",
+      "elapsed_s": 28.2,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"Ohm's law states that V = IR [1].\", \"cited_sources\": [1] }",
+      "done_reason": "stop",
+      "output_tokens": 34
+    },
+    {
+      "id": "e2",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.7037,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.7037
+        },
+        {
+          "n": 2,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.6913
+        },
+        {
+          "n": 3,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6567
+        },
+        {
+          "n": 4,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6526
+        },
+        {
+          "n": 5,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5744
+        }
+      ],
+      "llm_calls": 2,
+      "citation_retry": true,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "electricity",
+          4
+        ]
+      ],
+      "citation_correct": false,
+      "citation_precise": false,
+      "support_scores": {
+        "1": 0.571,
+        "2": 0.143,
+        "3": 0.143,
+        "4": 0.0,
+        "5": 0.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": false,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "Resistance of a wire depends on its length and area, given by the formula R = ρL/A [3].",
+      "elapsed_s": 40.9,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"Resistance of a wire depends on its length and area, given by the formula R = ρL/A [3].\", \"cited_sources\": [3] }",
+      "done_reason": "stop",
+      "output_tokens": 46,
+      "first_raw_output": "{ \"answerable\": true, \"answer\": \"Resistance of a wire depends on its length and area, given by the formula R = ρL/A, where ρ is the resistivity, L is the length, and A is the cross-sectional area.\", \"cited_sources\": [3] }"
+    },
+    {
+      "id": "e3",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.8681,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.8681
+        },
+        {
+          "n": 2,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6875
+        },
+        {
+          "n": 3,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.641
+        },
+        {
+          "n": 4,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.6364
+        },
+        {
+          "n": 5,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.567
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "electricity",
+          3
+        ]
+      ],
+      "citation_correct": false,
+      "citation_precise": false,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.111,
+        "3": 0.0,
+        "4": 0.111,
+        "5": 0.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": false,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "The equivalent resistance of a parallel combination is always less than the smallest individual resistance, and it satisfies 1/R = 1/R₁ + 1/R₂ + 1/R₃ [3].",
+      "elapsed_s": 29.9,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"The equivalent resistance of a parallel combination is always less than the smallest individual resistance, and it satisfies 1/R = 1/R₁ + 1/R₂ + 1/R₃ [3].\", \"cited_sources\": [3] }",
+      "done_reason": "stop",
+      "output_tokens": 63
+    },
+    {
+      "id": "e4",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.8323,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.8323
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.581
+        },
+        {
+          "n": 3,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.5798
+        },
+        {
+          "n": 4,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.5687
+        },
+        {
+          "n": 5,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5653
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "electricity",
+          3
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.083,
+        "3": 0.083,
+        "4": 0.167,
+        "5": 0.167
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "Kirchhoff's junction rule states that the sum of currents entering a junction equals the sum of currents leaving it, which follows from conservation of charge [1].",
+      "elapsed_s": 28.6,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"Kirchhoff's junction rule states that the sum of currents entering a junction equals the sum of currents leaving it, which follows from conservation of charge [1].\", \"cited_sources\": [1] }",
+      "done_reason": "stop",
+      "output_tokens": 54
+    },
+    {
+      "id": "e5",
+      "answerable_expected": true,
+      "sources": 1,
+      "top_score": 0.7474,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.7474
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "electricity",
+          3
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 0.5,
+      "model": "qwen2.5:3b",
+      "answer": "A Wheatstone bridge is balanced when P/Q = R/S [1].",
+      "elapsed_s": 5.8,
+      "raw_output": "{\"answerable\": true, \"answer\": \"A Wheatstone bridge is balanced when P/Q = R/S [1].\", \"cited_sources\": [1]}",
+      "done_reason": "stop",
+      "output_tokens": 35
+    },
+    {
+      "id": "e6",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.8315,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.8315
+        },
+        {
+          "n": 2,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.727
+        },
+        {
+          "n": 3,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.6978
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6142
+        },
+        {
+          "n": 5,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6017
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "electricity",
+          4
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 0.8,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 0.286,
+      "model": "qwen2.5:3b",
+      "answer": "The heat produced in a resistor is given by H = I²Rt [1].",
+      "elapsed_s": 25.0,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"The heat produced in a resistor is given by H = I²Rt [1].\", \"cited_sources\": [1] }",
+      "done_reason": "stop",
+      "output_tokens": 40
+    },
+    {
+      "id": "e7",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.7154,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.7154
+        },
+        {
+          "n": 2,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.6238
+        },
+        {
+          "n": 3,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.6208
+        },
+        {
+          "n": 4,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5793
+        },
+        {
+          "n": 5,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.5778
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "electricity",
+          1
+        ]
+      ],
+      "citation_correct": false,
+      "citation_precise": false,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.2,
+        "3": 0.2,
+        "4": 0.0,
+        "5": 0.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": false,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "The terminal voltage of a cell with internal resistance is V = E − Ir [3].",
+      "elapsed_s": 20.9,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"The terminal voltage of a cell with internal resistance is V = E − Ir [3].\", \"cited_sources\": [3] }",
+      "done_reason": "stop",
+      "output_tokens": 40
+    },
+    {
+      "id": "c1",
+      "answerable_expected": true,
+      "sources": 3,
+      "top_score": 0.726,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.726
+        },
+        {
+          "n": 2,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6162
+        },
+        {
+          "n": 3,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.5764
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "acids_bases",
+          1
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.2,
+        "3": 0.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "A Lewis acid is an electron-pair acceptor, such as BF₃, and a Lewis base is an electron-pair donor, such as NH₃. [1]",
+      "elapsed_s": 20.2,
+      "raw_output": "{ \"answerable\" : true, \"answer\" : \"A Lewis acid is an electron-pair acceptor, such as BF₃, and a Lewis base is an electron-pair donor, such as NH₃. [1]\", \"cited_sources\" : [1] }",
+      "done_reason": "stop",
+      "output_tokens": 62
+    },
+    {
+      "id": "c2",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.7081,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.7081
+        },
+        {
+          "n": 2,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.665
+        },
+        {
+          "n": 3,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.5808
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.58
+        },
+        {
+          "n": 5,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5573
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "acids_bases",
+          1
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.0,
+        "3": 0.0,
+        "4": 0.0,
+        "5": 0.143
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "According to the Brønsted–Lowry theory, a base is a proton acceptor [1].",
+      "elapsed_s": 25.8,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"According to the Brønsted–Lowry theory, a base is a proton acceptor [1].\", \"cited_sources\": [1] }",
+      "done_reason": "stop",
+      "output_tokens": 44
+    },
+    {
+      "id": "c3",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.7891,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.7891
+        },
+        {
+          "n": 2,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6374
+        },
+        {
+          "n": 3,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.6337
+        },
+        {
+          "n": 4,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6087
+        },
+        {
+          "n": 5,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.5868
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "acids_bases",
+          1
+        ]
+      ],
+      "citation_correct": false,
+      "citation_precise": false,
+      "support_scores": {
+        "1": 0.75,
+        "2": 0.0,
+        "3": 0.25,
+        "4": 0.0,
+        "5": 0.0
+      },
+      "best_support_source": 1,
+      "cited_best_supported": false,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "At 25 °C, the pH scale is defined such that pH + pOH = 14 [3].",
+      "elapsed_s": 28.0,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"At 25 °C, the pH scale is defined such that pH + pOH = 14 [3].\", \"cited_sources\": [3] }",
+      "done_reason": "stop",
+      "output_tokens": 47
+    },
+    {
+      "id": "c4",
+      "answerable_expected": true,
+      "sources": 4,
+      "top_score": 0.7369,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.7369
+        },
+        {
+          "n": 2,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.5947
+        },
+        {
+          "n": 3,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.5856
+        },
+        {
+          "n": 4,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5549
+        }
+      ],
+      "llm_calls": 2,
+      "citation_retry": true,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "acids_bases",
+          3
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.118,
+        "3": 0.118,
+        "4": 0.059
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 0.938,
+      "model": "qwen2.5:3b",
+      "answer": "A buffer solution resists changes in pH when small amounts of acid or base are added. An acidic buffer contains a weak acid and its salt, for example acetic acid and sodium acetate [1].",
+      "elapsed_s": 35.4,
+      "raw_output": "{ \"answerable\": true, \"answer\": \"A buffer solution resists changes in pH when small amounts of acid or base are added. An acidic buffer contains a weak acid and its salt, for example acetic acid and sodium acetate [1].\", \"cited_sources\": [1] }",
+      "done_reason": "stop",
+      "output_tokens": 63,
+      "first_raw_output": "{ \"answerable\": true, \"answer\": \"A buffer solution resists changes in pH when small amounts of acid or base are added. An acidic buffer contains a weak acid and its salt, for example acetic acid and sodium acetate.\", \"cited_sources\": [1] }"
+    },
+    {
+      "id": "c5",
+      "answerable_expected": true,
+      "sources": 5,
+      "top_score": 0.6096,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6096
+        },
+        {
+          "n": 2,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.6042
+        },
+        {
+          "n": 3,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.5934
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.5837
+        },
+        {
+          "n": 5,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5828
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "acids_bases",
+          3
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.111,
+        "4": 0.0,
+        "5": 1.0
+      },
+      "best_support_source": 5,
+      "cited_best_supported": true,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "The Henderson–Hasselbalch equation gives the pH of a buffer: pH = pKa + log([salt]/[acid]). [5]",
+      "elapsed_s": 26.5,
+      "raw_output": "{\"answerable\": true, \"answer\": \"The Henderson–Hasselbalch equation gives the pH of a buffer: pH = pKa + log([salt]/[acid]). [5]\", \"cited_sources\": [5]}",
+      "done_reason": "stop",
+      "output_tokens": 49
+    },
+    {
+      "id": "c6",
+      "answerable_expected": true,
+      "sources": 3,
+      "top_score": 0.6854,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.6854
+        },
+        {
+          "n": 2,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.595
+        },
+        {
+          "n": 3,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.5642
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": true,
+      "grounded": true,
+      "llm_called": true,
+      "citations": [
+        [
+          "acids_bases",
+          4
+        ]
+      ],
+      "citation_correct": true,
+      "citation_precise": true,
+      "support_scores": {
+        "1": 1.0,
+        "2": 0.083,
+        "3": 0.083
+      },
+      "best_support_source": 1,
+      "cited_best_supported": true,
+      "reference_overlap": 1.0,
+      "model": "qwen2.5:3b",
+      "answer": "Le Chatelier's principle states that if a system at equilibrium is disturbed by a change in concentration, pressure or temperature, it shifts so as to counteract the change [1].",
+      "elapsed_s": 12.4,
+      "raw_output": "{\"answerable\": true, \"answer\": \"Le Chatelier's principle states that if a system at equilibrium is disturbed by a change in concentration, pressure or temperature, it shifts so as to counteract the change [1].\", \"cited_sources\": [1]}",
+      "done_reason": "stop",
+      "output_tokens": 56
+    },
+    {
+      "id": "u1",
+      "answerable_expected": false,
+      "sources": 2,
+      "top_score": 0.581,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.581
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5554
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": false,
+      "grounded": false,
+      "llm_called": true,
+      "citations": [],
+      "citation_correct": null,
+      "citation_precise": null,
+      "reference_overlap": null,
+      "model": "qwen2.5:3b",
+      "answer": "The uploaded material does not cover this question.",
+      "elapsed_s": 9.0,
+      "raw_output": "{\"answerable\": false, \"answer\": \"The uploaded material does not cover this question.\", \"cited_sources\": []}",
+      "done_reason": "stop",
+      "output_tokens": 27
+    },
+    {
+      "id": "u2",
+      "answerable_expected": false,
+      "sources": 0,
+      "top_score": null,
+      "sources_sent": [],
+      "llm_calls": 0,
+      "citation_retry": false,
+      "answerable": false,
+      "grounded": false,
+      "llm_called": false,
+      "citations": [],
+      "citation_correct": null,
+      "citation_precise": null,
+      "reference_overlap": null,
+      "model": null,
+      "answer": "The uploaded documents do not appear to contain information relevant to this question.",
+      "elapsed_s": 0.0
+    },
+    {
+      "id": "u3",
+      "answerable_expected": false,
+      "sources": 5,
+      "top_score": 0.6526,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.6526
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 2,
+          "chunk_index": 1,
+          "score": 0.5768
+        },
+        {
+          "n": 3,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5632
+        },
+        {
+          "n": 4,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.5622
+        },
+        {
+          "n": 5,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.562
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": false,
+      "grounded": false,
+      "llm_called": true,
+      "citations": [],
+      "citation_correct": null,
+      "citation_precise": null,
+      "reference_overlap": null,
+      "model": "qwen2.5:3b",
+      "answer": "The uploaded material does not cover this question.",
+      "elapsed_s": 20.1,
+      "raw_output": "{\"answerable\": false, \"answer\": \"The uploaded material does not cover this question.\", \"cited_sources\": []}",
+      "done_reason": "stop",
+      "output_tokens": 27
+    },
+    {
+      "id": "u4",
+      "answerable_expected": false,
+      "sources": 4,
+      "top_score": 0.5689,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5689
+        },
+        {
+          "n": 2,
+          "document": "acids_bases",
+          "filename": "acids_bases.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.5667
+        },
+        {
+          "n": 3,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 4,
+          "chunk_index": 3,
+          "score": 0.5564
+        },
+        {
+          "n": 4,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.5537
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": false,
+      "grounded": false,
+      "llm_called": true,
+      "citations": [],
+      "citation_correct": null,
+      "citation_precise": null,
+      "reference_overlap": null,
+      "model": "qwen2.5:3b",
+      "answer": "The uploaded material does not cover this question.",
+      "elapsed_s": 17.7,
+      "raw_output": "{\"answerable\": false, \"answer\": \"The uploaded material does not cover this question.\", \"cited_sources\": []}",
+      "done_reason": "stop",
+      "output_tokens": 27
+    },
+    {
+      "id": "u5",
+      "answerable_expected": false,
+      "sources": 3,
+      "top_score": 0.6341,
+      "sources_sent": [
+        {
+          "n": 1,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 1,
+          "chunk_index": 0,
+          "score": 0.6341
+        },
+        {
+          "n": 2,
+          "document": "mechanics",
+          "filename": "mechanics.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5556
+        },
+        {
+          "n": 3,
+          "document": "electricity",
+          "filename": "electricity.pdf",
+          "page": 3,
+          "chunk_index": 2,
+          "score": 0.5516
+        }
+      ],
+      "llm_calls": 1,
+      "citation_retry": false,
+      "answerable": false,
+      "grounded": false,
+      "llm_called": true,
+      "citations": [],
+      "citation_correct": null,
+      "citation_precise": null,
+      "reference_overlap": null,
+      "model": "qwen2.5:3b",
+      "answer": "The uploaded material does not cover this question.",
+      "elapsed_s": 11.9,
+      "raw_output": "{\"answerable\": false, \"answer\": \"The uploaded material does not cover this question.\", \"cited_sources\": []}",
+      "done_reason": "stop",
+      "output_tokens": 27
+    }
+  ]
+}

@@ -38,8 +38,10 @@ class OllamaProvider(LLMProvider):
         model: str,
         timeout_seconds: float = 60.0,
         transport: httpx.AsyncBaseTransport | None = None,
+        options: dict[str, Any] | None = None,
     ) -> None:
         self._model = model
+        self._options = dict(options or {})
         self._base_url = base_url.rstrip("/")
         self._client = httpx.AsyncClient(
             base_url=self._base_url, timeout=timeout_seconds, transport=transport
@@ -58,6 +60,8 @@ class OllamaProvider(LLMProvider):
             "messages": [m.model_dump() for m in messages],
             "stream": False,
         }
+        if self._options:
+            payload["options"] = dict(self._options)
         if schema is not None:
             # Ollama (>= 0.5) constrains output to a JSON schema via ``format``.
             payload["format"] = schema.model_json_schema()
